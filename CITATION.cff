@@ -3,10 +3,12 @@ message: "If you use ShapeSpro in your work, please cite it as below."
 title: "ShapeSpro: Lattice EM Simulation Studio"
 type: software
 version: 1.19.0
+date-released: 2026-12-01
 license: GPL-3.0-or-later
 repository-code: "https://github.com/harshit2000-10/shapespro"
 authors:
-  - given-names: "Harshit"
+  - family-names: "Sharma"
+    given-names: "Harshit"
     affiliation: "Indian Institute of Technology Bombay"
 keywords: [finite element method, electromagnetics, waveguide, S-parameters, TPMS, lattice, absorber]
 abstract: >-
