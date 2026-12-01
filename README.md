@@ -15,6 +15,12 @@ primitive. Set the material and waveguide, press **Run**, and get:
 - Excel workbook, figures and a Touchstone `.s2p` for every run
 - **Solver health checks**, shielding effectiveness and an RL thickness × frequency map for every run
 
+## Download
+
+**Windows 10/11 installer:** [ShapeSpro-Setup-1.19.0.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-Setup-1.19.0.exe) (256 MB) ·
+**Manual:** [ShapeSpro-1.19.0-Manual.pdf](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-1.19.0-Manual.pdf) (14 MB) ·
+[all releases](https://github.com/harshit2000-10/shapespro/releases)
+
 ## What's new in 1.19.0
 
 - **Batch *Many shapes* runs one file at a time**: each file is analysed, fixed (repaired and checked again) and
@@ -282,8 +288,8 @@ primitive. Set the material and waveguide, press **Run**, and get:
 
 ## Install (Windows)
 
-Download **`ShapeSpro-Setup-<version>.exe`** from the
-[Releases page](https://github.com/harshit2000-10/shapespro/releases) and run it. No Python is needed. It adds a Start-menu
+Download **[ShapeSpro-Setup-1.19.0.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-Setup-1.19.0.exe)** (or a newer
+version from the [Releases page](https://github.com/harshit2000-10/shapespro/releases)) and run it. No Python is needed. It adds a Start-menu
 entry; your runs are saved in `Documents\ShapeSpro`. Windows may show a "protected your PC" notice for the unsigned
 installer (*More info* → *Run anyway*). Recommended: 16 GB RAM (large lattices need 3 to 5 GB free per run).
 
