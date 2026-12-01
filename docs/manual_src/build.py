@@ -105,6 +105,7 @@ def page_html(content, pages=None):
     cover = f"""<div class="cover"><img class="logo" src="{logo}">
 <div class="t">ShapeSpro</div><div class="s">Lattice EM Simulation Studio<br>Complete documentation: physics, setup and features</div>
 <div class="v">Version {VERSION} &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; GNU GPL v3 or later<br>
+DOI <a style="color:#fff" href="https://doi.org/10.5281/zenodo.24726703">10.5281/zenodo.24726703</a><br>
 3-D finite element S-parameters, effective permittivity, absorption and RCS of lattice and TPMS samples</div>
 <img class="shot" src="img/cover_shot.png"></div>"""
     # Part A has no title page of its own in the body: start it in the contents only
