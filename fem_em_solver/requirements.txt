@@ -1,0 +1,13 @@
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+# strongly recommended: ~50-100x faster sparse direct solves (Intel MKL PARDISO)
+pypardiso>=0.4
+# conforming meshes and STEP/IGES import (femsolver/gmsh_io.py, femsolver/shape_io.py)
+gmsh>=4.11
+# reading OBJ / PLY / OFF / GLB files and making primitives (femsolver/shape_io.py, ShapeSpro)
+trimesh>=4.0
+# optional: refit the TPMS design law (femsolver/learn.py; using a saved law needs only sympy)
+pysr>=2.7
+sympy
+pandas

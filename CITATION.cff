@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use ShapeSpro in your work, please cite it as below."
+title: "ShapeSpro: Lattice EM Simulation Studio"
+type: software
+version: 1.19.0
+license: GPL-3.0-or-later
+repository-code: "https://github.com/harshit2000-10/shapespro"
+authors:
+  - given-names: "Harshit"
+    affiliation: "Indian Institute of Technology Bombay"
+keywords: [finite element method, electromagnetics, waveguide, S-parameters, TPMS, lattice, absorber]
+abstract: >-
+  Local web application with a 3-D Nedelec finite-element solver that computes waveguide S-parameters,
+  absorption, effective permittivity and radar cross section of lattice and TPMS samples.

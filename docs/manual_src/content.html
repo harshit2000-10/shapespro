@@ -1,0 +1,899 @@
+<h1>1. Introduction</h1>
+<h2>1.1 What ShapeSpro is</h2>
+<p><b>ShapeSpro</b> (Lattice EM Simulation Studio) is a desktop application that predicts how a three-dimensional sample interacts with microwaves. You load any 3-D shape (a lattice unit cell from nTop, a complete printed sample, a CAD part, a built-in triply periodic minimal surface (TPMS) cell, or a primitive), assign materials, choose a waveguide and a frequency band, and press <b>Run</b>. A full-wave 3-D finite element solver then returns:</p>
+<ul>
+<li><b>S-parameters</b> S<sub>11</sub>, S<sub>21</sub>, S<sub>12</sub>, S<sub>22</sub> (magnitude and phase) as a waveguide vector network analyser (VNA) would measure them, with a Touchstone <code>.s2p</code> file;</li>
+<li><b>Reflectance R, transmittance T and absorbance A</b> in linear power terms, and shielding effectiveness;</li>
+<li><b>Effective permittivity</b> ε<sub>eff</sub> (and permeability μ<sub>eff</sub>) by the Nicolson-Ross-Weir (NRW) method, checked against Hashin-Shtrikman bounds and the Kramers-Kronig relations;</li>
+<li><b>Radar cross section (RCS)</b> of a metal plate coated with the sample, versus frequency and angle, with a full-wave metal-backed cross-check;</li>
+<li><b>Absorber maps</b> over thickness × frequency: reflection loss, two-port absorption, impedance match |Z<sub>in</sub>/Z<sub>0</sub>| and the delta function, each ready as a journal figure;</li>
+<li><b>Full constitutive extraction</b>: ε and μ together, refractive index n and wave impedance z;</li>
+<li><b>Fields and absorbed power</b>: a 3-D view of where the sample absorbs, power-flow arrows and animation;</li>
+<li><b>Shape tools</b>: a geometry check, mesh repair and simplification, and measurements of porosity, wall thickness, pore size and tortuosity;</li>
+<li><b>Material tools</b>: a library of typical and measured materials, causal dispersive models, conductivity, surface coatings, and an instant design law for TPMS cells;</li>
+<li><b>Adaptive mesh refinement</b>: the solver refines its own mesh where the field error is largest and repeats until the S-parameters stop changing, so every result comes with a stated convergence and a mesh error bar (on by default);</li>
+<li><b>Batch studies</b>: many materials on one shape, or up to 10 shape files simulated one after another with settings of their own;</li>
+<li><b>An optional GPU solver</b> for the sparse solve, chosen automatically only when it is faster on your own problem.</li>
+</ul>
+<p>It is the simulated counterpart of a waveguide VNA measurement of a printed lattice absorber. The same validated solver (the <code>femsolver</code> package) can also be driven from Python scripts.</p>
+<figure><img src="img/f005_001.png" style="width:438pt"><figcaption>ShapeSpro is a local web application: an interface in its own window, a small server on this PC, and the FEM solver. Nothing is sent over the internet.</figcaption></figure>
+<h2>1.2 Who it is for and what it is not</h2>
+<p>ShapeSpro is aimed at researchers designing and characterising microwave absorbers, shielding materials and metamaterials, especially 3-D printed lattices in X band (WR-90, 8.2-12.4 GHz), and at anyone comparing simulation with VNA measurements. It is <b>not</b> a general-purpose EM package. Its scope is rectangular-waveguide and infinite-array problems, ports must sit in air-filled guide, and the RCS is a physical-optics estimate for plates (Section 15 lists the limits).</p>
+<h2>1.3 How to read this document</h2>
+<table>
+<tr><th>Part</th><th>Contents</th></tr>
+<tr><td><b>Part A</b> (Sections 1-3)</td><td>What the software is, how to install and start it, and a ten-minute first run.</td></tr>
+<tr><td><b>Part B</b> (Sections 4-11)</td><td>The physics and numerical methods behind every result: Maxwell&#x27;s equations, edge elements, ports, homogenization, NRW, dispersion, RCS, Floquet ports, symmetry, solvers, adaptive mesh refinement and the optional GPU.</td></tr>
+<tr><td><b>Part C</b> (Sections 12-14)</td><td>The workflow screen by screen, then every tool, every results section and the batch studies.</td></tr>
+<tr><td><b>Part D</b> (Sections 15-18)</td><td>Accuracy and verification, limits, troubleshooting, building the installer, and appendices.</td></tr>
+</table>
+<h1>2. Installation and setup</h1>
+<h2>2.1 System requirements</h2>
+<table>
+<tr><th>Item</th><th>Requirement</th></tr>
+<tr><td>Operating system</td><td>Windows 10 or 11, 64-bit. The Microsoft Edge WebView2 runtime (included with Windows 11 and current Windows 10) draws the window.</td></tr>
+<tr><td>Memory</td><td>16 GB recommended. A Fine-mesh lattice run can need 3-5 GB free; very large problems need more, but ShapeSpro&#x27;s <i>Fit to this PC</i> option coarsens the mesh to fit the memory that is free.</td></tr>
+<tr><td>Processor</td><td>Any x64 CPU; all physical cores are used. The Intel MKL PARDISO solver is faster on Intel but works on AMD.</td></tr>
+<tr><td>Graphics card (optional)</td><td>Not needed. An NVIDIA GPU with its driver and the optional GPU libraries can run the sparse solve, but only cards with a high double-precision rate are usually faster than the CPU (Section 11.7). Without one, everything runs on the CPU.</td></tr>
+<tr><td>Disk</td><td>About 1.2 GB for the program, plus 10-100 MB per saved run.</td></tr>
+<tr><td>Internet</td><td>Not needed. Fonts, charts and the 3-D viewer library (three.js) are bundled.</td></tr>
+</table>
+<h2>2.2 Installing the Windows program (recommended)</h2>
+<ol>
+<li>Download <code>ShapeSpro-Setup-{VERSION}.exe</code> (about 256 MB) from the project&#x27;s Releases page, or take it from <code>build\installer</code> if you built it yourself (Section 17).</li>
+<li>Double-click it. Windows may show <i>Windows protected your PC</i> because the installer is not code-signed; choose <i>More info</i> then <i>Run anyway</i>.</li>
+<li>The installer needs no administrator rights. It installs for the current user into <code>%LOCALAPPDATA%\Programs\ShapeSpro</code>. Tick <i>Create a desktop shortcut</i>, and optionally <i>Open .stl files with ShapeSpro</i>.</li>
+<li>Press <i>Install</i> and leave <i>Launch ShapeSpro</i> ticked. The first start of a freshly installed copy can take 10-30 seconds while Windows scans the new files; later starts take a few seconds.</li>
+</ol>
+<p>To remove ShapeSpro, use <b>Windows Settings, Apps, Installed apps</b>. The uninstaller keeps your data.</p>
+<h2>2.3 Where your files go</h2>
+<table>
+<tr><th>What</th><th>Installed program</th><th>Running from source</th></tr>
+<tr><td>Saved runs (<code>projects\</code>), uploaded shapes (<code>uploads\</code>), saved materials and design-law refits (<code>data\</code>)</td><td><code>Documents\ShapeSpro\</code></td><td>the ShapeSpro folder</td></tr>
+<tr><td>Log file, window profile, running-instance note</td><td><code>%LOCALAPPDATA%\ShapeSpro\</code></td><td>the ShapeSpro folder</td></tr>
+<tr><td>Program, web interface, example, shipped data</td><td>the install folder (read-only)</td><td>the ShapeSpro folder</td></tr></table>
+<p>Setting the environment variable <code>SHAPESPRO_HOME</code> moves all user data to the folder you name. Starting ShapeSpro a second time does not start a second server: it opens another window on the running one.</p>
+<h2>2.4 Running from source</h2>
+<p>For development or on another operating system:</p>
+<pre>pip install -r requirements.txt
+python ShapeSpro.py              # app window
+python ShapeSpro.py --server     # server only; open the printed address in any browser
+python -m shapespro --version</pre>
+<p>The requirements are Python 3.10 or newer with numpy, scipy, matplotlib, pandas, openpyxl, sympy, gmsh, pypardiso (Intel MKL), trimesh, vtk and pywebview. The window is a native pywebview (WebView2) window; if pywebview is absent, Edge in app mode is used, then the default browser. An optional extra that is <b>not</b> in the installer: PySR with Julia (<code>pip install pysr</code>, refitting the design law).</p>
+<h2>2.5 Launching and the window</h2>
+<p>Start ShapeSpro from the Start menu or the desktop shortcut. It opens in its own window titled <i>ShapeSpro - Lattice EM Simulation Studio</i>. Closing the window stops the program, unless a study is still running, in which case it finishes first. The header shows a green <i>Ready</i> badge; <i>Refresh</i> reloads the state and <i>About</i> opens this documentation summary and version.</p>
+<figure><img src="img/f012_002.png" style="width:478pt"><figcaption>The start screen: choose a shape source in step 1, or press Load example project.</figcaption></figure>
+<h1>3. A first run in ten minutes</h1>
+<ol>
+<li><b>Load the example.</b> In step 1 press <i>Load example project</i>. It loads the bundled nTop gyroid unit cell (2.465 mm, 29.8 % solid, 30,000 triangles) and opens any saved runs.</li>
+<li><b>Check the geometry.</b> The loaded shape is screened automatically; <i>Geometry check: Passed</i> and <i>Mesh quality: Good</i> appear in the viewport card. Steps 2-6 unlock.</li>
+<li><b>Material.</b> Step 2 shows PLA (ε = 2.7 - j0.03). Keep it, or choose another preset such as <i>Carbon-loaded PLA</i> (ε = 8 - j4).</li>
+<li><b>Waveguide and band.</b> Step 3 defaults to WR-90, 8.2-12.4 GHz, 22 points, two ports, and 2 cells thick (4.931 mm). Air lines are set automatically.</li>
+<li><b>Mesh and solver.</b> Step 4 shows a live estimate of unknowns, run time and memory. Leave <i>Fit to this PC</i> on.</li>
+<li><b>Run.</b> In step 6 press <i>Run</i>. A lattice run takes roughly 30 seconds to a few minutes. The live stage list and console show progress; <i>Stop simulation</i> in the header cancels at any moment.</li>
+<li><b>Read the results.</b> Step 7 opens the run: key numbers (R, T, A, ε<sub>eff</sub>, best RCS reduction, full-wave check), S-parameter charts, validity checks, Smith charts, the absorber heatmaps and 3-D views.</li>
+</ol>
+<p>Every run is saved in <code>projects\&lt;date-time&gt;_&lt;name&gt;\</code> with an Excel workbook, figures and a Touchstone file, so you can reopen it at any time from <i>Saved runs</i>.</p>
+<section class="partpage"><div class="kicker">Part B</div>
+<div class="part">Physics and numerical methods</div>
+<div class="lead">This part explains what the solver computes and how, so that every number in the Results can be traced back to an equation. All quantities are SI; the time dependence is e<sup>+jωt</sup>, so lossy materials have a <i>negative</i> imaginary part of permittivity.</div></section>
+<h1>4. The electromagnetic problem</h1>
+<h2>4.1 Maxwell&#x27;s equations in the frequency domain</h2>
+<p>For a single frequency, the electric field <b>E</b> in a region with relative permittivity ε<sub>r</sub> and relative permeability μ<sub>r</sub> (both possibly complex, tensor-valued and frequency dependent) obeys the vector wave equation:</p>
+<div class="eq"><img src="img/f015_003.png" style="width:499pt"></div>
+<p>The magnetic field follows from <b>H</b> = (1/(jωμ<sub>0</sub>μ<sub>r</sub>)) <span class="m">∇</span>×<b>E</b>. Perfect electric conductor (PEC) walls impose a zero tangential electric field.</p>
+<h2>4.2 Complex material parameters</h2>
+<p>Dielectric loss is written ε<sub>r</sub> = ε′ - jε″, with loss tangent tan δ = ε″/ε′. A bulk conductivity σ adds a loss that falls with frequency. ShapeSpro lets you define the permittivity in three equivalent ways, as in HFSS: <b>Complex ε</b> (enter ε′ and ε″), <b>Loss tangent</b> (enter ε′ and tan δ), or <b>Conductivity</b> (enter ε′ and σ). All three feed the same expression:</p>
+<div class="eq"><img src="img/f015_004.png" style="width:499pt"></div>
+<p>Magnetic materials have μ<sub>r</sub> = μ′ - jμ″. A material with ε″ &lt; 0 or μ″ &lt; 0 would generate power; ShapeSpro refuses such a run before it starts.</p>
+<h2>4.3 The rectangular waveguide</h2>
+<p>A rectangular guide with broad wall <i>a</i> and narrow wall <i>b</i> carries TE and TM modes. Below the cutoff of the lowest mode, TE<sub>10</sub>, nothing propagates. In ShapeSpro the wave travels along <b>z</b> with <b>E along y</b>:</p>
+<div class="eq"><img src="img/f015_005.png" style="width:499pt"></div>
+<table>
+<tr><th>Guide</th><th>a × b (mm)</th><th>Recommended band</th></tr>
+<tr><td>WR-430</td><td>109.22 × 54.61</td><td>1.70-2.60 GHz (L/S)</td></tr>
+<tr><td>WR-340</td><td>86.36 × 43.18</td><td>2.20-3.30 GHz (S)</td></tr>
+<tr><td>WR-284</td><td>72.14 × 34.04</td><td>2.60-3.95 GHz (S)</td></tr>
+<tr><td>WR-187</td><td>47.55 × 22.15</td><td>3.95-5.85 GHz (C, low)</td></tr>
+<tr><td>WR-159</td><td>40.39 × 20.19</td><td>4.90-7.05 GHz (C)</td></tr>
+<tr><td>WR-137</td><td>34.85 × 15.80</td><td>5.85-8.2 GHz (C)</td></tr>
+<tr><td>WR-112</td><td>28.50 × 12.62</td><td>7.05-10.0 GHz (H)</td></tr>
+<tr><td>WR-90</td><td>22.86 × 10.16</td><td>8.2-12.4 GHz (X)</td></tr>
+<tr><td>WR-75</td><td>19.05 × 9.53</td><td>10.0-15.0 GHz (X/Ku)</td></tr>
+<tr><td>WR-62</td><td>15.80 × 7.90</td><td>12.4-18 GHz (Ku)</td></tr>
+<tr><td>WR-51</td><td>12.95 × 6.48</td><td>15.0-22.0 GHz (K, low)</td></tr>
+<tr><td>WR-42</td><td>10.67 × 4.32</td><td>18-26.5 GHz (K)</td></tr>
+<tr><td>WR-34</td><td>8.64 × 4.32</td><td>22.0-33.0 GHz (K/Ka)</td></tr>
+<tr><td>WR-28</td><td>7.11 × 3.56</td><td>26.5-40 GHz (Ka)</td></tr></table>
+<p>Step 3 also accepts a custom guide. The panel shows the TE<sub>10</sub> and TE<sub>20</sub> cutoffs (6.557 and 13.114 GHz for WR-90), so you can see that the band is single-mode.</p>
+<p><b>Covering a wide band.</b> One guide is single-mode only between its TE<sub>10</sub> cutoff and the next mode, less than 2 : 1, so a span such as 2-18 GHz (9 : 1) needs several guides, as in a laboratory: run the sample in each guide (WR-430, WR-284, WR-187, WR-137, WR-90 and WR-62 for 2-18 GHz) and join the runs (Section 14.14). The S-parameters change at a join, because each guide has its own wave impedance and propagation constant; ε<sub>eff</sub>, a property of the sample, should not.</p>
+<figure><img src="img/f016_006.png" style="width:457pt"><figcaption>The two-port study. The wave of unit TE<sub>10</sub> amplitude enters port 1; S<sub>11</sub> is the reflection, S<sub>21</sub> the transmission.</figcaption></figure>
+<h1>5. Finite elements for Maxwell&#x27;s equations</h1>
+<h2>5.1 Weak form and edge elements</h2>
+<p>Multiplying the wave equation by a test function and integrating by parts gives a sparse linear system. The unknowns are the <b>tangential components of E along the edges</b> of a tetrahedral mesh (Nédélec, or edge, elements):</p>
+<div class="eq"><img src="img/f017_007.png" style="width:499pt"></div>
+<p>Each global edge carries one degree of freedom for the lowest-order element, given by the Whitney function</p>
+<div class="eq"><img src="img/f017_008.png" style="width:313pt"></div>
+<p>where λ<sub>a</sub> are the barycentric coordinates of the tetrahedron. These elements enforce continuity of the <i>tangential</i> field across element faces and allow the <i>normal</i> field to jump, exactly as at a real material interface. Ordinary nodal (Lagrange) elements get this wrong and produce non-physical &quot;spurious modes&quot;; edge elements do not.</p>
+<table>
+<tr><th>Order</th><th>Unknowns per tetrahedron</th><th>Error falls as</th><th>Use</th></tr>
+<tr><td>1</td><td>6</td><td>h²</td><td>Quick sweeps; lattices where geometry blur dominates</td></tr>
+<tr><td>2</td><td>20</td><td>h⁴</td><td>Default (since 1.9); objects and final numbers</td></tr>
+<tr><td>3</td><td>45</td><td>h⁶</td><td>Dense layers (ferrite); about 100× more accurate than order 2 on a dense slab at equal unknowns</td></tr>
+</table>
+<p>Orders 1-3 are hierarchical; their element integrals are evaluated exactly (no numerical quadrature) through the identity ∫λ<sup>α</sup>dV = 6V·α!/(|α|+3)!. <b>Curved elements</b>: at order 2 or 3 with the conforming material model, the surface of an object is represented by second-order (10-node) tetrahedra whose edges bend with the surface, removing the faceting error that straight elements leave.</p>
+<h2>5.2 Wave ports</h2>
+<p>At an air-filled port, an outgoing waveguide mode <i>n</i> satisfies a boundary condition that relates the tangential field to its curl:</p>
+<div class="eq"><img src="img/f018_009.png" style="width:499pt"></div>
+<p>ShapeSpro treats the first <i>N</i> modes exactly (the <b>port modes</b> setting, default 6, range up to 20) and the rest with the TE<sub>10</sub> admittance. The exact modes are added as a low-rank &quot;bordered&quot; correction, so the matrix stays sparse and complex symmetric. The incident TE<sub>10</sub> wave supplies the right-hand side. Using several modes lets a port sit close to a discontinuity: for a post 2 mm from a port, one mode gives an error of 0.6, 20 modes give 0.01.</p>
+<p>The S-parameters come from projecting the computed field onto the TE<sub>10</sub> mode at each port plane, with the mode norms evaluated on the actual port mesh so that power is conserved to about 2×10<sup>-4</sup>:</p>
+<div class="eq"><img src="img/f018_010.png" style="width:499pt"></div>
+<h2>5.3 Air lines</h2>
+<p>Higher-order modes excited by the sample must decay before they reach the port, unless the port absorbs them exactly. In <i>Auto</i> mode (default) each air line is long enough that the <b>first mode the ports do not treat exactly</b> (the mode after the <i>N</i> port modes of Section 5.2) decays by 40 dB at f<sub>max</sub>. On gmsh tetrahedra the modes the ports do treat exactly must also decay by 30 dB: on an unstructured port mesh their discrete shapes are not quite orthogonal to TE<sub>10</sub>, so a strong one leaks a little into S. The line is at least 5 mm and at most 150 mm. For WR-90 at 12.4 GHz this gives:</p>
+<table>
+<tr><th>Port modes</th><th>gmsh tetrahedra</th><th>Grid meshes (voxel, bricks, prisms)</th></tr>
+<tr><td>1</td><td>51.5 mm</td><td>51.5 mm</td></tr>
+<tr><td>6 (default)</td><td>39 mm</td><td>14.5 mm</td></tr>
+</table>
+<p>Checked on an off-centre dielectric post, which excites a strong TE<sub>20</sub> mode: with 6 port modes, 14.5 mm lines give the same S as 51.5 mm lines within |ΔS| 0.0033 on bricks and 0.0011 on voxel tetrahedra; with 1 port mode the short line is clearly wrong (|ΔS| 0.023-0.025). On gmsh tetrahedra, 39 mm lines differ from 51.5 mm by 0.0027, below the re-meshing noise of about 0.0035. <i>Set</i> lets you choose the length; below half the required length step 3 shows an error line. The S-parameters are then de-embedded so the reference planes sit on the faces of the sample.</p>
+<h2>5.4 Walls: perfect or real metal</h2>
+<p>By default every metal surface is a <b>perfect electric conductor</b> (PEC): the tangential electric field is zero there and the wall absorbs nothing. A real wall has a finite conductivity σ, so the wave penetrates a skin depth δ into it and loses a little power. Because δ is about 1 µm at X band, far thinner than any element, ShapeSpro does not mesh the metal: it applies the <b>surface-impedance (Leontovich) condition</b> on the wall,</p>
+<p><i>E</i><sub>t</sub> = <i>Z</i><sub>s</sub> <i>H</i> × <i>n</i>,   <i>Z</i><sub>s</sub> = (1 + j) <i>R</i><sub>s</sub>,   <i>R</i><sub>s</sub> = √(π <i>f</i> μ<sub>0</sub> / σ) = 1 / (σ δ),   δ = 1 / √(π <i>f</i> μ<sub>0</sub> σ) (<i>n</i> points into the metal; time convention e<sup>+jωt</sup>). In the weak form of Section 5.1 it adds one surface term over the lossy faces,</p>
+<p>+ j <i>k</i><sub>0</sub> η<sub>0</sub> / <i>Z</i><sub>s</sub> ∫ <b>N</b><sub>t</sub> · <b>E</b><sub>t</sub> d<i>S</i>,</p>
+<p>of the same form as the wave-port term j β B with the wave impedance <i>k</i><sub>0</sub>η<sub>0</sub>/β, so the matrix stays sparse and complex symmetric. The equal reactance <i>X</i><sub>s</sub> = <i>R</i><sub>s</sub> also slightly raises the propagation constant (by as much as the attenuation), which the condition includes. A rough surface lengthens the current path: an rms roughness Δ multiplies <i>Z</i><sub>s</sub> by the Hammerstad factor 1 + (2/π) arctan(1.4 (Δ/δ)²), which tends to 2 for a very rough wall. The model needs a good conductor; ShapeSpro accepts σ ≥ 10<sup>5</sup> S/m.</p>
+<table>
+<tr><th>Metal</th><th>σ (S/m)</th><th><i>R</i><sub>s</sub> at 10 GHz</th><th>δ at 10 GHz</th><th>Empty WR-90 loss, 8.2 / 12.4 GHz</th></tr>
+<tr><td>Silver</td><td>6.17 × 10<sup>7</sup></td><td>25.3 mΩ</td><td>0.64 µm</td><td>0.14 / 0.09 dB/m</td></tr>
+<tr><td>Copper</td><td>5.80 × 10<sup>7</sup></td><td>26.1 mΩ</td><td>0.66 µm</td><td>0.14 / 0.10 dB/m</td></tr>
+<tr><td>Gold</td><td>4.10 × 10<sup>7</sup></td><td>31.0 mΩ</td><td>0.79 µm</td><td>0.17 / 0.12 dB/m</td></tr>
+<tr><td>Aluminium (pure)</td><td>3.77 × 10<sup>7</sup></td><td>32.4 mΩ</td><td>0.82 µm</td><td>0.17 / 0.12 dB/m</td></tr>
+<tr><td>Aluminium 6061</td><td>2.50 × 10<sup>7</sup></td><td>39.7 mΩ</td><td>1.01 µm</td><td>0.21 / 0.15 dB/m</td></tr>
+<tr><td>Brass</td><td>1.59 × 10<sup>7</sup></td><td>49.8 mΩ</td><td>1.26 µm</td><td>0.27 / 0.19 dB/m</td></tr>
+</table>
+<p><b>Where the walls are lossy.</b> In a waveguide run only the walls of the <b>sample holder</b>, between the two faces of the sample, are lossy, together with the short of a one-port run. The air lines stay lossless, because a measurement calibrated to the sample faces (TRL) removes their loss too, and the rims of the port planes stay PEC, so the port modes remain those of the ideal guide.</p>
+<p><b>What it changes.</b> The S-parameters, R, T, A and the reflection of a metal-backed sample now include the metal&#x27;s loss, and NRW (Section 7.2) counts the holder&#x27;s wall loss in ε″ and μ″, exactly as a measurement of the same holder does. That is the point of the setting: simulation and measurement then contain the same loss. The effect is small: for a 10 mm sample with ε = 3 at X band the walls add about 2 × 10-4 (copper) to 3 × 10-4 (aluminium 6061) to ε″. It matters for low-loss samples (tan δ <span class="m">≲</span> 10<sup>-3</sup>), where it is a visible share of the loss, and for thin resonant absorbers on a metal plate, not for lossy absorbers. The run log states the metal, <i>R</i><sub>s</sub>, δ and the loss of an empty holder as long as the sample, which you can compare with a measured empty holder.</p>
+<p><b>Verification</b> (<code>tests\test_walls.py</code>): the loss of an empty WR-90 matches the analytic TE<sub>10</sub> conductor attenuation (Pozar, eq. 3.96) within 3 % for copper and for 10<sup>5</sup> S/m, with all walls or only a section lossy, and S stays reciprocal; the power the walls of a holder filled with an ε = 4 slab absorb matches the perturbation integral ½ <i>R</i><sub>s</sub> <span class="m">∮</span> |<i>H</i><sub>t</sub>|² d<i>S</i> of the exact standing-wave field within 4 %; a bare plate under a plane wave absorbs 1 − |(<i>Z</i><sub>s</sub> − η)/(<i>Z</i><sub>s</sub> + η)|² (η = η<sub>0</sub>/cos θ for TE, η<sub>0</sub> cos θ for TM) at 0° and 45°, to within the solver&#x27;s floor of about 3 × 10<sup>-5</sup>.</p>
+<h2>5.5 PML behind port 2 and the empty-guide test</h2>
+<p>The second wave port can be replaced by a <b>perfectly matched layer</b> (PML): the guide continues past the port-2 plane into an absorbing layer closed by metal. The PML stretches the coordinate along the guide, <i>s</i> = 1 − j α(<i>z</i>), with a graded loss α(<i>z</i>) = α<sub>max</sub> ((<i>z</i> − <i>z</i><sub>0</sub>)/<i>d</i>)². Its thickness <i>d</i> is a third of the longest guide wavelength (at the band start, at least 6 air elements) unless you set it, and α<sub>max</sub> gives a design round-trip reflection of 10<sup>-3</sup> for TE<sub>10</sub> at the band start. S21 is read on the plane where the PML starts; S12 = S21 by reciprocity, and S22 is not solved but reported equal to S<sub>11</sub>, which is exact for a sample that looks the same from both sides. The PML reflects a little more than the wave port, especially near the TE<sub>10</sub> cutoff: it is a cross-check, and the wave port is the choice for final results.</p>
+<p>The <b>empty-guide test</b> solves the guide with no sample: two air lines of the run&#x27;s length, meshed with the run&#x27;s element size, order, mesh type and port modes, de-embedded to the middle, where an ideal guide gives S<sub>11</sub> = 0 and S<sub>21</sub> = 1. For each termination (wave port, PML) it reports the worst |S<sub>11</sub>| in dB and the error of S<sub>21</sub>, which is how much the termination itself adds to a run&#x27;s results. On bricks, both terminations stay below −45 dB with an S<sub>21</sub> error under 0.05 dB.</p>
+<h1>6. How a shape becomes a simulation</h1>
+<figure><img src="img/f021_011.png" style="width:472pt"><figcaption>The pipeline from a 3-D file to results.</figcaption></figure>
+<h2>6.1 Reading and screening the shape</h2>
+<p>ShapeSpro reads STL, OBJ, PLY, OFF, 3MF, GLB, STEP and IGES. STEP and IGES surfaces are triangulated by gmsh (OpenCASCADE); 3MF and STEP carry their own units. Every shape is screened before any study step opens (Section 13.2): facets, edges, vertices, shells, quality and self-intersections are checked. Open meshes are accepted, because the solver voxelizes with rays along x, y and z and a majority vote, which closes holes and cracks that only one ray direction sees.</p>
+<h2>6.2 Two ways to use a shape</h2>
+<table>
+<tr><th>Mode</th><th>Meaning</th><th>Gives</th></tr>
+<tr><td><b>Periodic unit cell</b></td><td>One lattice cell, tiled across the guide opening and <i>n</i> cells thick</td><td>S, R/T/A, ε<sub>eff</sub>, RCS</td></tr>
+<tr><td><b>Whole object</b></td><td>One complete sample, placed once: <i>Centred, real size</i> or <i>Stretch to fill opening</i></td><td>S, R/T/A, shielding; ε<sub>eff</sub> and RCS only if it spans the guide as a slab</td></tr>
+</table>
+<h2>6.3 Representing thin walls: three material models</h2>
+<p>A sheet TPMS wall may be 0.25 mm thick; meshing every wall of a whole tiled sample would need millions of elements. ShapeSpro therefore offers three representations (step 4, <i>Material model</i>). The default (since 1.9) is the <b>conforming</b> model: whole objects are cut along their surface, waveguide lattices use the conforming unit-cell homogenization, and the infinite-array model cuts the periodic cell (below). Sub-cell averaging remains the choice for very thin gaps between bodies, which the conforming cut resolves with many small elements (a stack with two bodies 0.5 mm apart was estimated at 1.3 million unknowns and refused).</p>
+<figure><img src="img/f022_012.png" style="width:448pt"><figcaption>The unit cell (left), sub-cell averaging gives each element a tensor (centre), conforming homogenization replaces the cell by an equivalent homogeneous slab (right).</figcaption></figure>
+<h3>Sub-cell averaging (voxel path)</h3>
+<p>The shape is voxelized; each tetrahedron that is partly solid receives an <b>anisotropic permittivity tensor</b>: the arithmetic mean along the wall and the harmonic mean across it (Kottke-Farjadpour averaging, as used in Meep):</p>
+<div class="eq"><img src="img/f022_013.png" style="width:499pt"></div>
+<p>For a thin wall inside one element this is an exact laminate. It never meshes the walls, so it is fast, but it converges slowly for compact lossy inclusions (up to 13 % high for lossy spheres at Medium) and is within about 2-3 % for sheet TPMS.</p>
+<h3>Conforming mesh (level-set cutting)</h3>
+<p>A signed distance of each body is computed from its voxels and every element that the surface passes through is split along it, so element faces follow the walls exactly. For <b>whole objects</b> the waveguide mesh is cut along the surface and solved full-wave (use order 2 or 3).</p>
+<h3>Conforming unit-cell homogenization (lattices)</h3>
+<p>For a periodic lattice, one unit cell is meshed conformingly (elements about one fifth of the wall thickness) and the periodic quasi-static cell problem is solved for the exact effective tensors of the real geometry:</p>
+<div class="eq"><img src="img/f022_014.png" style="width:499pt"></div>
+<p>The lattice then becomes a homogeneous anisotropic slab in the waveguide, meshed by wavelength. This takes 10-30 s and is the reference method for lattices, valid while the cell is small compared with the wavelength; the run adds a warning when k·p reaches 1, where sub-cell averaging or the infinite-array model (one cell solved full-wave, Section 11.1) shows the spatial dispersion this quasi-static model leaves out. For the nTop gyroid (29.9 % solid) it gives ε<sub>eff</sub> = 1.419 - j0.0067 for PLA and 2.538 - j0.819 for carbon-loaded PLA.</p>
+<h3>Conforming periodic cell (infinite-array model)</h3>
+<p>The infinite-array model solves one unit cell full-wave, so there the conforming model cuts the cell itself: the level set is made periodic, cut points on opposite faces are snapped to the same positions, the new nodes are numbered so that every face node has its partner on the opposite face, and the cut is moved by a few per cent of an element until the meshed solid volume equals the shape&#x27;s within 0.2 %. For a lattice of lossy spheres (ε = 6 − 2j) on metal, R at 4 / 6 / 8 / 10 elements per cell is 0.820 / 0.824 / 0.826 / 0.826 with the cut, against 0.758 / 0.799 / 0.814 / 0.817 with sub-cell averaging and 0.867 / 0.844 / 0.840 with the cut but without the volume matching. A cell that cannot be cut (an object inside a fill material, or a failed cut) falls back to anisotropic averaging and the run says so.</p>
+<h2>6.4 Mesh sizing</h2>
+<p>gmsh meshes the guide: fine in the sample, coarse in air. At <i>Medium</i> every region obeys a longest-edge rule per element order, using the wavelength inside the densest material present:</p>
+<div class="eq"><img src="img/f023_015.png" style="width:499pt"></div>
+<p>The limits are λ/10 (order 1), λ/5 (order 2) and λ/3.5 (order 3). Air elements follow λ<sub>0</sub>(f<sub>max</sub>)/24. <b>Coarse / Medium / Fine</b> use 4 / 6 / 8 elements per unit cell, or 20 / 30 / 40 per wavelength in the solid for a whole object. <b>Fit to this PC</b> coarsens the mesh in 3 % steps until the estimated memory fits (75 % of RAM or 90 % of the memory free), never below 3 elements per cell or the density where the expected error reaches about 2 %; the run log and results record the mesh actually used. With <b>adaptive mesh refinement</b> the density is only the target the loop starts from: the first mesh is twice as coarse and the mesh is then refined where the error is (Section 11.6).</p>
+<h2>6.5 Mesh types: tetrahedra, voxels, bricks and prisms</h2>
+<p>The <b>mesh type</b> (step 4) chooses how the waveguide section is meshed. gmsh tetrahedra follow every surface; the three grid types put grid planes through every material interface and every part boundary, so they never fail to mesh and give the same mesh every time.</p>
+<table>
+<tr><th>Mesh type</th><th>What it is</th><th>Use it for</th></tr>
+<tr><td><b>Tetrahedra · gmsh</b> (default)</td><td>Unstructured tetrahedra, fine in the sample, coarse in air (Section 6.4). Element orders 1-3, conforming whole objects, curved elements and adaptive refinement.</td><td>Most runs, and every run that needs order 2 or 3 or adaptive refinement.</td></tr>
+<tr><td><b>Tetrahedra · voxel</b></td><td>The grid, each brick split into 6 tetrahedra. All orders; everything except adaptive refinement.</td><td>Shapes gmsh cannot mesh. It needs more unknowns than gmsh.</td></tr>
+<tr><td><b>Hexahedra · bricks</b></td><td>Lowest-order Nédélec bricks: one unknown per grid edge. The mass and curl-curl matrices are integrated with a blend of the Gauss and trapezoid rules (half each), which cancels the leading phase error: the error falls by 15-16× per halving of the element size (fourth order), against 4× for tetrahedra of order 1.</td><td>Lattices (about half the unknowns and memory of gmsh), and above all <b>dense layers that fill the guide</b>: homogenized lattices, solid layers and thin films are meshed finely only through their thickness, with the air element size across the guide.</td></tr>
+<tr><td><b>Prisms · extruded</b></td><td>A 2-D triangle mesh of the guide&#x27;s cross-section that follows the outlines of the parts, extruded along the guide in layers as thin as each part needs.</td><td>Samples extruded along z (honeycombs, posts, slots) and stacks of thin layers.</td></tr></table>
+<p>Bricks and prisms are order 1; step 4 sets it when you choose them. Fields, 3-D views, the PML, the empty-guide test and reports all work on every mesh type; adaptive refinement needs tetrahedra from gmsh. Grid lines run through the whole guide, so very small cells (about 3 mm or less) can cost more on a grid than with gmsh. The estimate in step 4 accounts for the mesh type, and the run log and report name it.</p>
+<table>
+<tr><th>Check</th><th>gmsh tetrahedra</th><th>Bricks</th><th>Prisms</th></tr>
+<tr><td>Solid slab, conforming model, against the exact slab</td><td>291,000 unknowns, |ΔS| 0.0023</td><td>31,000 unknowns, |ΔS| 0.0029</td><td>52,000 unknowns, |ΔS| 0.0039</td></tr>
+<tr><td>0.3 mm film, ε = 20, filling the guide</td><td>about 5 million unknowns</td><td>10,000 unknowns, |ΔS| 0.0021</td><td></td></tr>
+<tr><td>Phase error of a plane wave on the grid, 2 mm and 1 mm elements</td><td></td><td>1.45 × 10<sup>-4</sup> and 9.4 × 10<sup>-6</sup> (ratio 15.3)</td><td></td></tr>
+</table>
+<figure><img src="img/f024_016.png" style="width:223pt"><figcaption>The mesh type in step 4, with Hexa · bricks selected and its hint.</figcaption></figure>
+<h1>7. From fields to material properties</h1>
+<h2>7.1 Reflectance, transmittance, absorbance</h2>
+<div class="eq"><img src="img/f025_017.png" style="width:499pt"></div>
+<p>For a two-port reciprocal sample R, T and A are reported over the band, and A is cross-checked against the field-integrated absorption (Section 10.2).</p>
+<h2>7.2 Effective permittivity and permeability (NRW)</h2>
+<p>The Nicolson-Ross-Weir method inverts the S-parameters of a slab of thickness <i>L</i> filling the guide:</p>
+<div class="eq"><img src="img/f025_018.png" style="width:499pt"><img src="img/f025_019.png" style="width:499pt"></div>
+<p>Here Λ is the wave-propagation parameter, λ<sub>0</sub> the free-space and λ<sub>c</sub> the cutoff wavelength. The logarithm in Λ is multivalued: ln(1/T) = ln|1/T| + j(φ + 2πn), and each integer <i>n</i> gives a different ε. ShapeSpro evaluates the branches n = 0, 1, 2 … and keeps the one whose ε′ (and μ′) is flattest across the band with ε′ &gt; 0, because a wrong branch jumps by a step at every half-wavelength of sample. A 9 mm slab of ε = 10 in WR-90 is on branch 1: plain n = 0 gave an error of 9.6 in ε′, the automatic choice recovers 10.000.</p>
+<p><b>Iterative refinement.</b> NRW divides by S<sub>11</sub>, which vanishes where the sample is a whole number of half guide wavelengths thick, so its ε has spikes there and is sensitive to noise. For a non-magnetic sample (μ = 1) ShapeSpro therefore fits ε directly: starting from the NRW value it solves for the ε at each frequency whose exact slab S<sub>11</sub> and S<sub>21</sub> best match the simulated (or measured) ones, by damped Gauss-Newton iteration (the NIST iterative method, Baker-Jarvis et al.). Both S-parameters are used together, so no point is singular; with noise added the error is about half that of NRW. Where the fit does not converge, NRW is kept. The ε chart draws plain NRW dashed when the two differ, and a note under the results states the branch.</p>
+<p><b>Air gaps.</b> A printed sample is usually narrower than the guide. A gap at the broad walls (along y, in series with E) lowers the apparent ε strongly: 0.1 mm per side lowered ε = 6 to 5.55. ShapeSpro corrects for it with the exact transverse-resonance condition of the LSM mode of a partly filled guide (Champlin and Glover): with gap <i>g</i> at each of the two y walls and the effective propagation constant β known from the measurement,</p>
+<p class="eqt">k<sub>a</sub> tan(k<sub>a</sub> g) + (k<sub>d</sub>/ε) tan(k<sub>d</sub> (b/2 − g)) = 0, &nbsp; k<sub>a</sub>² = k<sub>0</sub>² − (π/a)² − β², &nbsp; k<sub>d</sub>² = εk<sub>0</sub>² − (π/a)² − β²</p>
+<p>solved for the sample&#x27;s own ε by Newton iteration at each frequency (the simple series-capacitor formula starts it; on its own it was 1.7 % off). Gaps at the narrow walls (along x, parallel to E) matter little for TE<sub>10</sub> and are corrected by a perturbation weighted by the TE<sub>10</sub> field, sin²(πx/a). In a full FEM check (ε = 6, 0.1 mm gaps) the corrected ε was 5.96-6.01. The branch choice applies to every extraction; the iterative fit and the gap correction are for non-magnetic samples. For a non-magnetic sample μ<sub>eff</sub> is also extracted without constraint; its deviation from 1 is a diagnostic of spatial dispersion (Section 10.1). For a stack of different layers a single ε<sub>eff</sub> is meaningless, so each layer is simulated alone and homogenized.</p>
+<p><b>Full NRW: n, z, ε and μ.</b> The ε<sub>eff</sub> above is fitted with μ = 1, which keeps it stable through the half-wavelength resonances. For a two-port run of one sample the Results also solve the NRW equations with <i>both</i> ε and μ unknown, on the branch with the flattest ε′ and μ′, and derive the refractive index and the wave impedance of the medium:</p>
+<p class="eqt">n = √(εμ) = n′ − jn″ (n″ ≥ 0 for a passive sample), &nbsp;&nbsp; z = √(μ/ε) (normalized to η<sub>0</sub>, Re z ≥ 0)</p>
+<p>A non-magnetic lattice must come out with μ ≈ 1; a μ′ away from 1 or a μ″ above zero is an artificial magnetic response of the cell, or a sign that the cell is too large to be treated as a homogeneous medium (Section 10.1). Because NRW divides by S<sub>11</sub>, frequencies where |S<sub>11</sub>| &lt; 0.02 (the sample a whole number of half guide wavelengths thick) are left out. The values are computed from the run&#x27;s stored S-parameters, so older runs show them too.</p>
+<h2>7.3 Bounds: Hashin-Shtrikman</h2>
+<p>For a two-phase composite of isotropic phases (solid ε<sub>b</sub> with volume fraction f<sub>b</sub>, air ε<sub>a</sub>) the effective permittivity must lie between the Hashin-Shtrikman bounds. The Results chart shades this band around ε′<sub>eff</sub>; a result outside it signals a problem (plain isotropic averaging violates it when walls are thinner than the elements).</p>
+<div class="eq"><img src="img/f026_020.png" style="width:499pt"></div>
+<p>For the nTop sheet gyroid, ε<sub>eff</sub> sits at the upper bound (1.426 for PLA), as expected for a connected sheet TPMS.</p>
+<h2>7.4 Reflection loss of a metal-backed absorber</h2>
+<p>An absorber is judged by how little it reflects when it lies on metal. With the effective ε<sub>r</sub> and μ<sub>r</sub> of the sample (Section 7.2), a layer of thickness <i>d</i> on a metal plate at normal incidence is a shorted transmission line:</p>
+<div class="eq"><img src="img/f026_021.png" style="width:499pt"></div>
+<p>RL = −10 dB means 90 % of the power is absorbed, −20 dB 99 %. The curve has <b>valleys</b> where the layer is an odd number of quarter wavelengths thick inside the material, so that the wave reflected by the front face and the wave returning from the metal cancel:</p>
+<div class="eq"><img src="img/f026_022.png" style="width:499pt"></div>
+<p>A valley is deep only when the magnitude matches too, i.e. when Z<sub>in</sub> ≈ Z<sub>0</sub> at that frequency; a too-lossy or too-dense layer gives a shallow dip. The effective absorption bandwidth (EAB) is the total width of the band (or bands) where RL ≤ −10 dB, with the crossings interpolated. For a waveguide run ShapeSpro evaluates the model at the sample&#x27;s own thickness and at other thicknesses you choose (1-5 mm by default), so you can see where the valley would move: this is the same calculation as a VNA measurement followed by NRW. For a <b>stack</b> the layers are used as simulated.</p>
+<p><b>RL heatmap.</b> The same model evaluated on a grid of thicknesses (0.1 mm to 10 mm by default, adjustable) and all frequencies of the run gives a heatmap of RL over thickness × frequency. The −10 dB contour (solid) encloses every combination that absorbs 90 %, the −20 dB contour (dashed) 99 %; the quarter-wave line d = c / (4f√|εμ|) shows where the first valley must lie, and where the deep part of the map leaves it the loss, not the thickness, limits the match. The sample&#x27;s own thickness is a horizontal line and the deepest point is circled; these lines are off until you turn them on.</p>
+<p><b>Absorption heatmap.</b> For a <b>two-port</b> run the absorption map shows what the sample absorbs as it is measured, between the two ports with nothing behind it. A homogeneous slab of the run&#x27;s effective ε, μ and thickness d, with reference planes on its faces, has</p>
+<p class="eqt">γ<sub>0</sub> = √(k<sub>c</sub>² − k<sub>0</sub>²), &nbsp; γ = √(k<sub>c</sub>² − k<sub>0</sub>²εμ), &nbsp; Γ = (μγ<sub>0</sub> − γ)/(μγ<sub>0</sub> + γ), &nbsp; P = e<sup>−γd</sup><br>
+S<sub>11</sub> = Γ(1 − P²)/(1 − Γ²P²), &nbsp; S<sub>21</sub> = P(1 − Γ²)/(1 − Γ²P²), &nbsp; A = 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|²</p>
+<p>with k<sub>c</sub> = π/a for the TE<sub>10</sub> mode of the run&#x27;s guide (as measured) or k<sub>c</sub> = 0 for a plane wave in free space at normal incidence. This is the forward model of the NRW extraction, so at the sample&#x27;s own thickness it gives back the run&#x27;s own 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|². The map shows how the absorbed share grows (or saturates, or oscillates with the standing wave in the slab) as the sample is made thicker. A <b>one-port</b> run, a sample on a metal plate, shows A = 1 − |Γ|² of the metal-backed layer instead, the same model as the RL heatmap.</p>
+<p><b>Impedance matching heatmap.</b> From the same metal-backed model, the normalized input impedance</p>
+<p class="eqt">Z<sub>in</sub>/Z<sub>0</sub> = (1 + Γ<sub>in</sub>)/(1 − Γ<sub>in</sub>), &nbsp; Γ<sub>in</sub> the reflection of the layer on metal (as for RL), &nbsp; shown as |Z<sub>in</sub>/Z<sub>0</sub>|</p>
+<p>over thickness × frequency. 1 is a perfect match (no reflection); 0.8-1.2 is the usual window of a good absorber. The map shares the thickness range of the RL heatmap and can show contours at 1, 0.8 and 1.2, the quarter-wave line, the sample&#x27;s thickness and the best match. Being close to 1 in magnitude is necessary but not sufficient: the phase of Z<sub>in</sub> must also be near zero, which the RL map shows.</p>
+<p><b>Delta-function map.</b> The delta-function method (Ma et al., 2013) asks whether a thickness d at frequency f absorbs because the wave both enters the absorber (impedance match) and is attenuated on its way to the metal and back:</p>
+<p class="eqt">|Δ| = |sinh²(K f d) − M|, &nbsp; δ<sub>e</sub> = atan(ε″/ε′), &nbsp; δ<sub>m</sub> = atan(μ″/μ′)<br>
+K = 4π √(μ′ε′) sin((δ<sub>e</sub> + δ<sub>m</sub>)/2) / (c cos δ<sub>e</sub> cos δ<sub>m</sub>)<br>
+M = 4μ′ cos δ<sub>e</sub> ε′ cos δ<sub>m</sub> / [(μ′ cos δ<sub>e</sub> − ε′ cos δ<sub>m</sub>)² + tan²((δ<sub>m</sub> − δ<sub>e</sub>)/2)(μ′ cos δ<sub>e</sub> + ε′ cos δ<sub>m</sub>)²]</p>
+<p>The smaller |Δ|, the better: |Δ| ≤ 0.2 is a good match, ≤ 0.4 acceptable. It describes the first (quarter-wave) match: where RL ≤ −10 dB but |Δ| is large, the absorption comes from a higher-order (3λ/4, 5λ/4 …) resonance. The map can use the run&#x27;s effective medium or the full-NRW ε and μ (Section 7.2), which keeps any magnetic response.</p>
+<h2>7.5 Loss tangent and attenuation constant</h2>
+<p>The Results also report how lossy the sample is per unit length. With ε = ε′ − jε″ and μ = μ′ − jμ″ (effective values from NRW, or per layer for a stack):</p>
+<div class="eq"><img src="img/f027_023.png" style="width:499pt"><img src="img/f027_024.png" style="width:499pt"><img src="img/f027_025.png" style="width:499pt"></div>
+<p>The conductivity term is shown for the solid material&#x27;s own input value (before homogenization). The free-space α is the attenuation of a plane wave inside the homogenized medium; the TE<sub>10</sub> value is that of the mode in a WR-90 guide filled with it, which is larger because the mode travels obliquely.</p>
+<h2>7.6 Shielding effectiveness</h2>
+<p>A shield is judged by how much it blocks, and by whether it blocks by reflecting or by absorbing. From R = |S<sub>11</sub>|² and T = |S<sub>21</sub>|²:</p>
+<p class="eqt">SE<sub>T</sub> = −10 log<sub>10</sub> T = SE<sub>R</sub> + SE<sub>A</sub>, &nbsp; SE<sub>R</sub> = −10 log<sub>10</sub>(1 − R), &nbsp; SE<sub>A</sub> = −10 log<sub>10</sub>(T / (1 − R))</p>
+<p>SE<sub>R</sub> is the loss of the power that enters the sample at its front face; SE<sub>A</sub> is the loss of that power on its way through. 20 dB blocks 99 % of the power. When SE<sub>A</sub>/SE<sub>T</sub> is above 50 % the sample is <b>absorption-dominated</b>: it shields mainly by turning power into heat and re-radiates little, which is what is wanted near other equipment. In a waveguide the values are those of the TE<sub>10</sub> mode (an oblique bounce in the guide, not normal incidence).</p>
+<h2>7.7 The air gap of the sample holder</h2>
+<p>A printed sample rarely fills the guide exactly, and the clearance at the walls is the largest single error of a real measurement. At the <b>y walls</b> (top and bottom) the air is in series with E; at the <b>x walls</b> it is parallel to E where the TE<sub>10</sub> field is weak. For a sample of permittivity ε with a gap g<sub>y</sub> at each y wall, the guide&#x27;s dominant mode is an LSM<sub>y</sub> mode whose propagation constant β follows from the transverse resonance of the air-sample-air section:</p>
+<p class="eqt">k<sub>a</sub> tan(k<sub>a</sub> g<sub>y</sub>) + (k<sub>d</sub>/ε) tan(k<sub>d</sub> (b/2 − g<sub>y</sub>)) = 0, &nbsp; k<sub>a</sub>² = k<sub>0</sub>² − (π/a)² − β², &nbsp; k<sub>d</sub>² = k<sub>0</sub>²ε − (π/a)² − β²</p>
+<p>A measurement then reads the <b>apparent</b> ε<sub>m</sub> = (β² + (π/a)²)/k<sub>0</sub>². ShapeSpro solves this in both directions: <b>forward</b> (true ε and gap → the ε a measurement reads, Section 14.1) and <b>inverse</b> (the correction of measured ε, Section 14.10). Both follow the root from zero gap upward in small steps, so they stay on the mode that is TE<sub>10</sub> without a gap even for lossy, high-ε samples, where a direct solution can jump to a higher mode. The x gaps add a TE<sub>10</sub>-weighted perturbation ε<sub>m</sub> = (1 − w) ε + w, w = g/a − sin(πg/a)/π with g twice the gap. Against the full-wave solver (a solid ε = 6 − 0.3j slab with 0.1 mm at each y wall, ε′ reading about 7 % low) the forward model agrees within 1.5 %, and correcting the solver&#x27;s ε<sub>eff</sub> returns the material within 1.5 %; the two models undo each other to machine precision. The simple series-capacitor formula is far off for high ε: ε = 30 with 0.2 mm gaps reads about 28 at 12 GHz, where the capacitor formula gives 14.</p>
+<h2>7.8 Time domain</h2>
+<p>The S-parameters are known on a band f<sub>1</sub>..f<sub>2</sub> only, so the time response is the band-pass transform of the windowed data (time convention e<sup>+jωt</sup>, a delay τ appears as a peak at t = τ):</p>
+<p class="eqt">h(t) = Σ<sub>i</sub> w<sub>i</sub> S(f<sub>i</sub>) e<sup>+j2πf<sub>i</sub>t</sup> / Σ<sub>i</sub> w<sub>i</sub></p>
+<p>with a Hann, Kaiser (β = 6) or flat window w. The response repeats every 1/Δf (Δf the frequency step), which is the range shown; peaks are about 1/(f<sub>2</sub> − f<sub>1</sub>) wide, widened by the window. The time axis also reads as distance in the empty guide, d = v<sub>g</sub> t / 2 for a reflection, with the group velocity v<sub>g</sub> = c √(1 − (f<sub>c</sub>/f<sub>0</sub>)²) at the band centre. A <b>time gate</b> keeps one span of h(t) and transforms it back; the result is divided by the same transform of the window alone, as a vector network analyser normalises its gating, so a gate around one peak gives that reflection&#x27;s own spectrum. Near the band edges the gated spectrum is less reliable.</p>
+<h1>8. Frequency-dependent materials</h1>
+<h2>8.1 Causal dispersion models</h2>
+<p>Real materials change with frequency. ShapeSpro can fit a causal model to data (the preset&#x27;s measured curve, a finished run&#x27;s ε<sub>eff</sub>, or pasted GHz, ε′, ε″ lines) and use it at every frequency of the run:</p>
+<div class="eq"><img src="img/f029_026.png" style="width:499pt"><img src="img/f029_027.png" style="width:499pt"></div>
+<p>Models: <i>Best causal model (auto)</i> (the simplest within 1 % of the best fit), Debye with 1 or 2 poles, Cole-Cole, Lorentz, Drude, each with or without a conductivity term −jσ/(ωε<sub>0</sub>), or the measured table itself.</p>
+<h2>8.2 Kramers-Kronig consistency</h2>
+<p>Causality links the real and imaginary parts of ε. ShapeSpro predicts ε′ from ε″ with the singly subtractive Kramers-Kronig relation, using the data inside the band and causal-fit tails outside, and compares it with the extracted ε′. A NRW branch jump or a calibration error shows up as a mismatch.</p>
+<div class="eq"><img src="img/f029_028.png" style="width:421pt"></div>
+<h2>8.3 Conductivity, surface coatings</h2>
+<p>A bulk conductivity σ gives ε″(f) = σ/(ωε<sub>0</sub>), which falls as 1/f; the solver uses each frequency&#x27;s own ε and sizes the mesh with the loss at f<sub>max</sub>. A <b>surface coating</b> (for example a MWCNT dip coat) is an impedance sheet on the real surface of the bodies, defined either by a sheet resistance R<sub>s</sub> (Ω/□) or by a film conductivity σ and thickness <i>t</i>:</p>
+<div class="eq"><img src="img/f029_029.png" style="width:499pt"></div>
+<p>A thin film (much thinner than its skin depth) reduces to 1/(σt); a thick film gives the conductor surface impedance (1+j)/(2σδ) including the skin effect. In the unit-cell model the coating enters as a tangential surface conductance, so the cell&#x27;s ε<sub>eff</sub> becomes frequency dependent (ε″ <span class="m">∝</span> 1/f) and still passes the Kramers-Kronig check. Coatings are not available with sub-cell averaging.</p>
+<h1>9. Radar cross section</h1>
+<h2>9.1 Coated metal plate (physical optics)</h2>
+<p>With ε<sub>eff</sub> and μ<sub>eff</sub> known, the sample is treated as a homogeneous layer of thickness <i>d</i> on a metal plate. At normal incidence the transmission-line model gives the input impedance and reflection coefficient, and the physical-optics RCS of the plate follows:</p>
+<div class="eq"><img src="img/f031_030.png" style="width:499pt"><img src="img/f031_031.png" style="width:499pt"></div>
+<p>At oblique incidence the layer is evaluated with a transfer-matrix model for TE and TM polarization. The Results page shows monostatic RCS versus frequency and angle, the reduction against a bare plate, and a <b>full-wave metal-backed check</b>: a second FEM run of the real sample on a short, solved adaptively (about 15 solves) and evaluated at 101 points. Agreement of |ΔΓ| ≤ 0.003 means the homogenized layer is a faithful stand-in for the lattice.</p>
+<h2>9.2 Bistatic RCS in polar form</h2>
+<p>The polar chart shows the scattering pattern of the plate (a × b, set in step 5) lit at normal incidence with E along y, the scattered power in one plane cut, the angle θ<sub>s</sub> counted from the backscatter direction (0°, at the top of the journal chart) round to the forward direction (180°, straight through the plate). In physical optics:</p>
+<div class="eq"><img src="img/f031_032.png" style="width:499pt"></div>
+<p>L is the plate&#x27;s length across the cut. The lit side (|θ<sub>s</sub>| &lt; 90°) re-radiates the reflected wave, so the coated plate is the PEC pattern times |Γ|², with Γ of the coated metal from the run: the main lobe drops by the reflection loss and the side lobes with it. The forward side (|θ<sub>s</sub>| &gt; 90°) is the shadow that the plate casts; it is the same with or without the coating, which is why the two curves lie on top of each other there and the coated curve is drawn dashed on that side. Physical optics is not reliable near grazing (θ<sub>s</sub> ≈ ±90°). The <b>E-plane</b> (φ = 90°) is the TM cut, the <b>H-plane</b> (φ = 0°) the TE cut; the TE / TM choice of the results picks the cut. <i>Monostatic</i> shows instead the backscatter as the plate is tilted over ±θ<sub>max</sub>, coated TE and TM and bare.</p>
+<h1>10. Validity, fields and absorbed power</h1>
+<h2>10.1 Effective-medium validity</h2>
+<p>Treating a lattice as a homogeneous slab is only valid while the cell is small compared with the wavelength. ShapeSpro checks, per frequency: the <b>phase per cell</b> k·p (valid below 1 rad), the <b>apparent permeability</b> |μ<sub>app</sub> − 1| of a non-magnetic sample, the <b>asymmetry</b> between port 1 and port 2, the thickness d/λ<sub>g</sub> for the NRW branch, and the <b>passivity</b> of the extracted values. The verdict is <i>valid</i>, <i>caution</i> or <i>not valid</i>.</p>
+<h2>10.2 Absorbed power and power flow</h2>
+<p>The absorbed power density is integrated exactly, element by element, with the loss tensors −Im ε and Im μ⁻¹. It is summed by part and by material and must equal 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|²; the energy-balance health check (Section 10.4) reports how well. The time-average power flow (Poynting vector) is also computed:</p>
+<div class="eq"><img src="img/f032_033.png" style="width:499pt"></div>
+<p>Across the air in front of the sample, the net power flow equals 1 − |S<sub>11</sub>|², and behind it |S<sub>21</sub>|², both within 0.5 %. A homogenized lattice is lossy in every element, so its loss is shared by the part&#x27;s material mix rather than by each element.</p>
+<h2>10.3 Fields for 1 W incident</h2>
+<p>For figures in absolute units, the solution kept for the 3-D view is scaled so that the incident wave carries 1 W (into the guide&#x27;s cross-section, or into one unit cell for the infinite-array model), as in commercial solvers. The power-loss density and the peak field amplitudes follow:</p>
+<div class="eq"><img src="img/f032_034.png" style="width:499pt"></div>
+<p>The three quantities are sampled on every surface triangle of the shape and on two cut planes through the middle of the sample, X = a/2 and Y = b/2, from the air in front of it to its back face. In the infinite-array model every cell has the same fields (up to the Bloch phase), so the tiled panel shows one cell repeated. In the TE<sub>10</sub> mode the incident field itself varies as sin(πx/a) across the guide, so a waveguide sample absorbs most in the middle and little near the narrow walls: the absorbed power density follows sin²(πx/a). This is a property of the measurement, not of the sample.</p>
+<h2>10.4 Solver health checks</h2>
+<p>A wrong solution can look plausible on a chart. Every run is therefore checked against conditions any correct solution must satisfy, computed from its stored results (so old runs are checked too):</p>
+<table>
+<tr><th>Check</th><th>Condition</th><th>Pass / warn limit</th></tr>
+<tr><td>Passivity</td><td>R + T ≤ 1 from each port; the sample cannot create power</td><td>excess ≤ 10<sup>-3</sup> / 10<sup>-2</sup></td></tr>
+<tr><td>Reciprocity</td><td>S<sub>12</sub> = S<sub>21</sub> for reciprocal materials; max |S<sub>12</sub> − S<sub>21</sub>|</td><td>10<sup>-3</sup> / 10<sup>-2</sup></td></tr>
+<tr><td>Energy balance</td><td>the power absorbed in the volume (Section 10.2) equals 1 − R − T from the S-parameters at the field-map frequencies</td><td>0.01 / 0.03</td></tr>
+<tr><td>Lossless sanity</td><td>when all materials are lossless, |A| is numerical only</td><td>10<sup>-3</sup> / 10<sup>-2</sup></td></tr>
+<tr><td>Mesh convergence</td><td>adaptive refinement reached its ΔS target; the text gives the mesh error bars of S</td><td>converged / stopped early</td></tr>
+</table>
+<p>Above the warn limit the check fails. A failure means the numbers are not physical: usually a mesh far too coarse for the material, ports too close to the sample or a material the solver cannot represent. A check without data (a one-port run has no S<sub>12</sub>) is skipped.</p>
+<h2>10.5 Cole–Cole plot</h2>
+<p>The effective permittivity of the run, ε = ε′ − jε″, is drawn as ε″ against ε′ with one point per frequency (and μ″ against μ′ for a magnetic sample). A single Debye relaxation, ε(ω) = ε<sub>∞</sub> + (ε<sub>s</sub> − ε<sub>∞</sub>)/(1 + jωτ), traces a semicircle of centre ((ε<sub>s</sub> + ε<sub>∞</sub>)/2, 0) and radius (ε<sub>s</sub> − ε<sub>∞</sub>)/2:</p>
+<p class="eqt">(ε′ − (ε<sub>s</sub> + ε<sub>∞</sub>)/2)² + (ε″)² = ((ε<sub>s</sub> − ε<sub>∞</sub>)/2)²</p>
+<p>A depressed or skewed arc points to a spread of relaxation times (Cole–Cole, Havriliak–Negami), several arcs to several relaxation processes, and a straight tail rising at low frequency to conduction loss. Inside one waveguide band an arc is usually only a short piece; a sample whose ε changes by less than 1 % over the band shows as a cluster of points, and the chart says so. The axes span at least 10 % of the largest value, so that a nearly constant ε is not drawn as a large swing.</p>
+<h1>11. Unit cells, symmetry, solvers and speed</h1>
+<h2>11.1 Infinite arrays: Floquet ports</h2>
+<p>A sample that fills the whole opening of the guide is, for the TE<sub>10</sub> mode, a piece of an <b>infinite array</b>: the metal walls mirror it, so the wave sees an endless lattice. The TE<sub>10</sub> mode is itself the sum of two plane waves bouncing between the broad walls at the angle</p>
+<p class="eqt">sin θ = c / (2 a f) &nbsp; (TE polarization, E along y)</p>
+<p>so the guide&#x27;s S<sub>11</sub> and S<sub>21</sub> equal the specular reflection r<sub>00</sub> and transmission t<sub>00</sub> of the infinite array lit at that angle. The model <b>Infinite array · one unit cell</b> (step 3) uses this: it solves only <b>one unit cell</b> with Bloch-periodic side walls and Floquet ports, at the TE<sub>10</sub> angle of every frequency, and takes r<sub>00</sub> and t<sub>00</sub> as S<sub>11</sub> and S<sub>21</sub>; ε<sub>eff</sub> then follows by NRW with the guide&#x27;s cutoff, exactly as for a two-port measurement. A one-port run puts a metal short behind the cell. The ports carry the Floquet harmonics:</p>
+<div class="eq"><img src="img/f034_035.png" style="width:499pt"></div>
+<p>The lowest diffraction orders (default 9, of both polarizations) are treated exactly, the rest with jk<sub>0</sub>. The unit cell is meshed with 6 / 8 / 12 elements across (Coarse / Medium / Fine) at orders 1-3, cut along the surfaces with the conforming model (the default, Section 6.3) or with sub-cell averaging; with adaptive refinement the periodic grid is refined from there (Section 11.6). A mirror-symmetric cell is solved on half the cell. The model needs about 8× fewer unknowns than the whole sample, and it keeps the real cell (no homogenization), so it also shows spatial dispersion. Choosing it switches the part to periodic placement; <i>Fit</i> can scale the cell so that a whole number of cells spans a × b.</p>
+<p><b>Accuracy.</b> The equivalence is exact for a mirror-symmetric cell when a and b are whole multiples of half the period: a block test gives |ΔS| 4.9 × 10<sup>-5</sup> to 3.7 × 10<sup>-4</sup> against the whole guide. A cell that does not tile the guide (a 5.5 × 5 mm Schwarz P cell in WR-90 is 4.16 × 2.03 cells) differs from the whole-guide run by about 0.01 in |S| and 1-2 % in ε″, because the real sample is cut at the walls. Floquet slabs at 0-60° (TE and TM) agree with transfer-matrix results to four decimals, and a lossless slab absorbs less than 10<sup>-6</sup>.</p>
+<h2>11.2 The linear solver</h2>
+<p>The system matrix is large, sparse, complex symmetric (A = Aᵀ, not Hermitian) and indefinite. ShapeSpro calls the <b>Intel MKL PARDISO</b> direct solver with complex-symmetric storage and METIS ordering, and reuses the ordering across the frequency sweep so that only the numerical factorization repeats. A 74k-unknown system solves in 0.9 s for the first frequency and 0.4 s for each further one (SciPy&#x27;s generic solver needs 144 s). Without MKL the code falls back to SciPy SuperLU, which gives the same answers much more slowly. Results do not depend on the number of cores, only the speed does. The factorization can optionally run on an NVIDIA GPU; the choice is measured on your own problem and never changes the answer (Section 11.7).</p>
+<p><b>Cores.</b> The factorizations use the PC&#x27;s <b>physical cores</b>, all of them by default. Hyper-threads do not help: on a 14-core / 18-thread Intel Core Ultra 5 125H a 226,000-unknown WR-90 factorization took 6.7 s on 14 threads, 7.8-8.0 s on 6 (the earlier default) and 7.2 s on 18. A 97,000-unknown one took about 1.8 s with any number of threads, so small systems neither gain nor lose.</p>
+<h2>11.3 Fast frequency sweep</h2>
+<p>With <i>Fast frequency sweep</i> on, ShapeSpro solves at 5 frequencies, fits adaptive rational (AAA) interpolants and adds the frequency where successive fits disagree most, stopping when they agree within |ΔS| &lt; 5×10<sup>-4</sup>. A 401-point curve costs about 10-15 solves.</p>
+<h2>11.4 Mirror symmetry: half and quarter guide</h2>
+<p>TE<sub>10</sub> is even about the guide&#x27;s centre plane x = a/2 and its electric field is normal to y = b/2. If the sample is mirror-symmetric about these planes, the field is too, and the guide can be cut there: a <b>magnetic wall</b> (PMC, the tangential H vanishes) on x = a/2 and an <b>electric wall</b> (PEC) on y = b/2. The port modes are filtered to those with the same symmetry (m odd, n even), the fields and absorbed power of the cut part are unfolded and multiplied by the number of copies, and the S-parameters are those of the whole guide.</p>
+<table>
+<tr><th>Symmetry (step 3)</th><th>What is solved</th></tr>
+<tr><td><b>Auto</b> (default)</td><td>A quarter of the guide (x ≤ a/2, y ≤ b/2) when the placed sample is symmetric about both planes, a half when about one, the whole guide otherwise. The check uses the sample as placed; <i>Lattice position: centred</i> in step 3 centres a lattice in the guide so that a symmetric cell gives a symmetric sample.</td></tr>
+<tr><td><b>Half · x = a/2</b></td><td>The half x ≤ a/2 (PMC wall), for a sample symmetric about x = a/2 only.</td></tr>
+<tr><td><b>Half · y = b/2</b></td><td>The half y ≤ b/2 (PEC wall), for a sample symmetric about y = b/2 only.</td></tr>
+<tr><td><b>Off (whole guide)</b></td><td>Always the whole guide.</td></tr>
+</table>
+<p>A half guide needs about half the unknowns and a quarter a quarter of them, which matters most for adaptive refinement: on a 16 GB PC a quarter guide can be refined where the whole guide stops for memory. A sample that is not symmetric (a gyroid or diamond lattice, an off-centre object) is always solved whole, whatever is chosen. On a symmetric Schwarz P sample in WR-90 the quarter, both halves and the whole guide agree to |ΔS| ≤ 0.0006 on the same mesh density; at order 2 the quarter and the whole guide agree to 2 × 10<sup>-5</sup>.</p>
+<h2>11.5 The TPMS design law</h2>
+<p>For a periodic sheet-TPMS lattice with one solid body in air, step 2 offers an <b>instant ε<sub>eff</sub> estimate</b> (under a second, before any FEM run) from a law learned with symbolic regression (PySR) on 567 conforming cell homogenizations of six TPMS families. It depends on the porosity and a wall-orientation descriptor (ζ = √(fabE − 0.261·porosity)). On families it had not seen it has a mean error of 0.7 % in ε′ (Hashin-Shtrikman: 3.4 %). Each estimate carries a ±1σ error bar that grows outside the fitted range; <i>Solve this cell</i> runs the exact cell homogenization (15-60 s) and shrinks the bar; <i>Where is the law least certain?</i> lists the library cells to solve next. For a library cell you can type a target ε′ and the law returns the solid fraction that achieves it.</p>
+<h2>11.6 Adaptive mesh refinement</h2>
+<p>A fixed mesh gives a result without any statement of its accuracy, and the mesh convergence study (Coarse, Medium, Fine) costs about five times a normal run. <b>Adaptive mesh refinement</b> (step 4, <i>Accuracy and speed</i>) follows the procedure of the adaptive solution in HFSS instead: it spends elements where the error is, and it stops when the S-parameters stop changing. Since 1.9 it is <b>on by default</b>, and every adaptive run reports mesh error bars (below).</p>
+<figure><img src="img/f035_036.png" style="width:487pt"><figcaption>One adaptive pass: mesh, solve, estimate the error of every tetrahedron, test the change of the S-parameters, and refine the worst elements.</figcaption></figure>
+<ol>
+<li><b>Mesh</b> coarsely. The first mesh has elements twice as large as the chosen density (HFSS likewise starts from an initial mesh and refines it). The density you pick therefore sets where the loop starts, and the ΔS target, not the density, sets the accuracy.</li>
+<li><b>Solve</b> at the <i>solution frequencies</i> (default: band start, centre and end; you can type others).</li>
+<li><b>Estimate the error</b> of the field in every tetrahedron (below).</li>
+<li><b>Test the change.</b> After pass N the change of the S-parameters from the previous pass is</li>
+</ol>
+<div class="eq"><img src="img/f035_037.png" style="width:499pt"></div>
+<p>and the loop stops when ΔS is below the <b>target</b> (default 0.01; HFSS suggests 0.005 to 0.01 for most problems). It also stops at the <b>maximum number of passes</b> (default 8), when the mesher cannot go finer (the smallest element is 1/16 of the requested size), and when the next mesh would not fit the memory budget (75 % of the PC&#x27;s RAM); in the last three cases the result is reported as <i>not converged</i> together with the reason. If a pass runs out of memory during the solve, the loop keeps the previous pass instead of failing the run; if that happens after the first, deliberately coarse pass, the run falls back to the chosen mesh density instead of keeping the coarse start. The frequency sweep, field maps, NRW extraction and RCS then run on the last mesh, so they inherit its verified accuracy.</p>
+<h3>The error indicator</h3>
+<p>The indicator is the <b>residual estimator</b> for the vector wave equation that is standard for edge elements (Beck, Hiptmair, Hoppe and Wohlmuth; Monk). For a tetrahedron T with longest edge h<sub>T</sub>, faces F, ν = μ<sup>-1</sup> and [·] the jump across a face:</p>
+<div class="eq"><img src="img/f036_038.png" style="width:499pt"></div>
+<p>The first term is how badly the wave equation is satisfied inside the element (it is k<sub>0</sub>²εE<sub>h</sub> at order 1, because the curl of a lowest-order field is constant; from order 2 the curl of ν curl E<sub>h</sub> is added from the vertex values). The face terms are the jumps of the quantities that must be continuous in the exact solution: the tangential H and the normal D. Faces on PEC walls and ports carry no term. All terms are weighted by element and face size so that they have the units of the field energy, and the sum is shown relative to the energy of the solution:</p>
+<div class="eq"><img src="img/f036_039.png" style="width:499pt"></div>
+<p>The indicator needs no extra solve. In a waveguide run it marks the sample and the places where the standing wave is strong (field maxima in the air line), because the phase error of a wave in a coarse mesh is part of the S-parameter error. For a dielectric slab in WR-90 the relative indicator falls 2.6 → 1.5 → 1.0 at element sizes a/6, a/10 and a/16 while the true error falls 0.20 → 0.067 → 0.023, and every one of the largest 10 % of the indicators lies in the slab (14 % of the volume).</p>
+<h3>Refining the mesh</h3>
+<p><b>Waveguide runs: local refinement.</b> The 30 % of elements with the largest indicator (<i>Refined per pass</i>) are marked, and every node of a marked element asks the mesher for 0.7 of its current edge length; gmsh meshes the guide again with this size field, so a marked element becomes about three. The growth is about 50 % more elements per pass. Isolated single requests are not followed by the mesher, which is why whole neighbourhoods are refined. With the conforming material model the refinement combines with the finer elements along object surfaces. Elements longer than the wavelength rule of Section 6.4 (with 10 % slack) are refined in every pass whatever their indicator, so the coarse start never leaves the air lines under-resolved.</p>
+<p><b>Infinite-array model: grid refinement.</b> A unit cell must stay exactly periodic (the faces at x = d<sub>x</sub> and y = d<sub>y</sub> are translates of the opposite faces), so the structured grid is refined instead: the intervals of the x, y and z grids whose elements carry the largest indicator (15 % per axis and pass) are bisected, and material interfaces stay on grid planes. ΔS is the largest change of the specular reflection (and transmission) coefficients.</p>
+<h3>Reading the result</h3>
+<p>ΔS is a <i>change between meshes</i>, not the error. If ΔS falls by a factor r from one pass to the next, about ΔS·r/(1 − r) is still to come (a geometric series); the results page shows this rough estimate when r &lt; 0.85. Because the guide is meshed again each pass, ΔS carries remeshing noise of a few 10<sup>-3</sup> (measured on a 4 mm slab at 50,000 to 120,000 elements), so a target below that is not meaningful with local refinement.</p>
+<h3>Mesh error bars</h3>
+<p>Every run with at least two solved passes states an error bar for each result. For each S-parameter the bar is the largest change between the last two passes over the solution frequencies, times a factor for the element order: <b>3 at order 1 and 1.5 at orders 2-3</b>, widened when the geometric estimate above is larger. R, T and A get bars from those of S (2|S|·u + u² for each |S|²), and ε<sub>eff</sub> and μ<sub>eff</sub> by moving each S by its bar u along the real and the imaginary axis through the NRW extraction: the two changes add in quadrature and those of the S-parameters add up (worst case).</p>
+<p>The factors were set on slabs with an exact solution. For default runs on 4 mm slabs (ε = 2.1, 6 − 1.5j and 12 − 0.5j) the true |ΔS| was at most 1.3 × 10<sup>-4</sup> against bars of 5 × 10<sup>-4</sup> to 4.5 × 10<sup>-3</sup>, and the error of ε<sub>eff</sub> of the lossy slab was 0.0008 against a bar of 0.034: the bars are conservative, typically 5-35× the true error. They state the <b>discretization error only</b>, not the uncertainty of the material data, the geometry or the model (for example the quasi-static homogenization of a waveguide lattice). Runs without two passes (voxel, brick and prism meshes, the convergence study, the per-layer runs of a stack) have no bars and say so.</p>
+<h3>Measured behaviour</h3>
+<figure><img src="img/f037_040.png" style="width:487pt"><figcaption>A dielectric rod across WR-90 (ε = 12 − 0.6j): error against a mesh of about 89,000 unknowns for uniform meshes and for the adaptive passes (left), and ΔS against the true error (right).</figcaption></figure>
+<p>A rod concentrates the field, which is where adaptive refinement pays. At 5,300 unknowns the adaptive mesh has an error of 0.126 against 0.461 for a uniform mesh of 4,300 unknowns; at 15,000 unknowns it has 0.044 against 0.074 for a uniform mesh of 20,000. ΔS falls with the error (0.77, 0.35, 0.084, 0.026, 0.012). A complete study of a homogeneous slab converges in two passes (ΔS 0.005) with |ΔS| = 0.0075 from the exact layered solution, and a metal-backed slab in a unit cell (TE and TM, 0° and 45°) converges in two passes with |ΔR| = 0.0022 from the exact oblique-incidence solution.</p>
+<h3>When it does not help</h3>
+<ul>
+<li>When the error is mostly the <b>phase error</b> of a wave along a long smooth air line (a plain slab in a long guide), the indicator correctly marks the whole line, and the loop is no faster than a fine uniform mesh. Its advantage is on samples with local detail (rods, posts, objects, lattice cells), and it adds a ΔS check that a fixed mesh does not have.</li>
+<li>The mesh convergence study turns it off, and the per-layer runs of a stack and the full-wave metal-backed check use ordinary meshes.</li>
+<li>The starting mesh is coarser than the resolution rules of the <i>Mesh resolution</i> card, which then reports the final mesh; parts of it far from the sample may stay under the rule where the error is small. ΔS, not that card, decides convergence.</li>
+<li>The estimate in step 4 assumes five passes ending near the chosen density; the loop usually stops earlier.</li>
+<li>Adaptive refinement needs gmsh tetrahedra (whole guide) or the structured periodic grid (infinite-array model); voxel, brick and prism meshes run on a fixed mesh without error bars.</li>
+</ul>
+<h2>11.7 Running the solve on a GPU (optional)</h2>
+<p>Only an NVIDIA GPU can do the solve: the factorization of the double-precision complex matrix runs in NVIDIA&#x27;s cuDSS (CUDA). There is no such solver for integrated Intel (for example Intel Arc) or AMD graphics, which also have little or no double-precision speed; on such a PC step 4 names the GPU found and the solve runs on the CPU, which is then the fastest choice.</p>
+<p>The cost of a study is the factorization of a large sparse complex matrix. In the profiles below it is 36 % of a 144,000-unknown waveguide run and 62 % of a unit-cell (Floquet) run, and a larger share for bigger problems; meshing, assembly, the Kramers-Kronig fit and the fields stay on the CPU in every case, so even a very fast GPU speeds up only the blue part.</p>
+<figure><img src="img/f038_041.png" style="width:487pt"><figcaption>Where two representative runs spend their time (measured with a profiler, 8 cores). Only the sparse factorization and solve can run on a GPU.</figcaption></figure>
+<p><b>Which card helps.</b> The factorization is double-precision arithmetic, so the card&#x27;s double-precision rate decides. Data-centre cards (A100, H100, V100) run it at half the single-precision rate and are fast. Workstation and gaming cards (Quadro P1000, GeForce, RTX) run it at 1/32 to 1/64 of the single-precision rate. Published figures for a Quadro P1000 are about 45 to 59 GFLOPS in double precision with a memory bandwidth of 80 to 96 GB/s and 4 GB of memory, which a multi-core CPU typically matches or exceeds, and the 4 GB limits the problem size (the library can stream factors from host memory, which is slower). ShapeSpro therefore <b>measures</b> instead of assuming.</p>
+<p>The GPU solver is NVIDIA&#x27;s <b>cuDSS</b> library, used through the <code>nvmath-python</code> package: complex symmetric matrices are factored as LDLᵀ from the upper triangle (the same system PARDISO factors), unsymmetric unit-cell (Floquet) matrices by LU, with the ordering computed once and only the numerical factorization repeated at every frequency.</p>
+<table>
+<tr><th>Compute device</th><th>What it does</th></tr>
+<tr><td><b>Auto</b> (default)</td><td>The CPU, unless a GPU is present, its library is installed, the system has at least 40,000 unknowns, and the <b>first factorization of that size is timed on both</b>: the GPU is kept only if the residual of its solution is as small as the CPU&#x27;s and a refactorization plus solve takes less than 0.8 of the CPU&#x27;s time (at least 1.25× faster). The decision is remembered for that size class.</td></tr>
+<tr><td><b>CPU</b></td><td>Never uses the GPU.</td></tr>
+<tr><td><b>GPU</b></td><td>Uses the GPU for systems of 2,000 unknowns or more, after checking the residual of its first answer. It can be slower than the CPU.</td></tr>
+</table>
+<figure><img src="img/f039_042.png" style="width:487pt"><figcaption>The compute-device decision in Auto mode.</figcaption></figure>
+<p><b>Safe by construction.</b> In every mode a GPU failure (no memory, a driver error, a wrong answer) moves that factorization to the CPU for the rest of the run, with a warning in the log, and the study completes; with no NVIDIA GPU, or without the libraries, nothing changes. The results page says which hardware solved the system, and the spreadsheet has a <i>sparse solver hardware</i> row.</p>
+<p><b>Setting it up.</b> Install an NVIDIA driver with CUDA 12 support (<code>nvidia-smi</code> must work). From source: <code>pip install &quot;nvmath-python[cu12]&quot;</code>. For the installed program, install into the folder it reads, with the same Python version as the program (3.14): <code>pip install --target &quot;%LOCALAPPDATA%\ShapeSpro\gpu&quot; &quot;nvmath-python[cu12]&quot;</code> (or set <code>SHAPESPRO_GPU_LIBS</code> to another folder). If the test reports that cuDSS cannot be loaded, add <code>nvidia-cudss-cu12</code>. Use the <code>cu12</code> libraries for a Pascal-generation card such as the Quadro P1000; as far as is known CUDA 13 no longer supports Pascal.</p>
+<p><b>Testing it on your PC.</b> In step 4, <i>Check again</i> looks for the GPU and, when a GPU and the library are found, <i>Test GPU speed</i> runs a test in a separate process (a driver crash cannot close the program) that solves real waveguide matrices of three sizes on the CPU and on the GPU and reports the time and the accuracy of each.</p>
+<p>From a terminal, which also works for the installed program: <code>ShapeSpro.exe --gpu-info</code>, and <code>ShapeSpro.exe --gpu-test --out result.json</code>.</p>
+<p><b>What is verified.</b> The choice between CPU and GPU, the accuracy check, every fall-back (the GPU cannot be created, fails in the middle of a sweep, answers inaccurately, or is slower), the symmetric (upper triangle) and unsymmetric paths, the detection of a Quadro P1000, and a complete unit-cell study through the GPU path are tested with a stand-in engine (it matches the CPU result to 10<sup>-13</sup>). <b>cuDSS itself has not been run</b> by the developers, because the development PC has no NVIDIA GPU; the documentation of cuDSS lists Pascal and newer GPUs as supported on Windows, but the wheels of <code>nvmath-python</code> for the program&#x27;s Python version were not checked. <code>--gpu-test</code> answers both questions on your machine.</p>
+<p><b>Installing GPU support.</b> The GPU libraries are not part of the installer (they are 2.1 GB and useless without an NVIDIA GPU). When step 4 finds an NVIDIA GPU but not the libraries, <b>Install GPU support</b> appears under <i>Compute device</i>. It downloads the 18 packages of <code>nvmath-python</code> with NVIDIA&#x27;s CUDA 12 cuDSS and runtime libraries (2,078 MB) for the program&#x27;s own Python version, checks the SHA-256 checksum of every file, unpacks them into <code>%LOCALAPPDATA%\ShapeSpro\gpu</code> (about 6.6 GB of free disk space is needed while installing) and then runs the GPU test of this section by itself. No Python installation is needed. The NVIDIA driver must be R528 or newer, which ShapeSpro checks.</p>
+<p><b>A GPU PC without internet.</b> On any PC with internet, run <code>ShapeSpro.exe --gpu-pack D:\gpu</code> to download and check the packages into a folder; copy the folder to the GPU PC and use <b>Install from a folder</b> in step 4, or run <code>ShapeSpro.exe --gpu-install --from D:\gpu</code>. <code>ShapeSpro.exe --gpu-install</code> downloads and installs from the command line.</p>
+<h2>11.8 Optimise for this PC</h2>
+<p>ShapeSpro reads the PC it runs on and sets each run to use it best. It detects:</p>
+<table>
+<tr><th>Detected</th><th>How a run uses it</th></tr>
+<tr><td>CPU model, physical and logical cores</td><td>all physical cores (Section 11.2)</td></tr>
+<tr><td>Total memory and the memory free now (read again for every estimate and run)</td><td>the mesh is <b>fitted to the memory</b> (Section 6.4): the requested mesh when it fits, otherwise coarsened until it needs at most 75 % of the RAM and 90 % of the memory free now, so a run never runs out of memory; the report records the mesh used</td></tr>
+<tr><td>GPU, and whether the GPU solver can use it</td><td>compute <i>Auto</i>: an NVIDIA GPU with its solver library only where it proves as accurate and faster on the actual matrix (Section 11.7), otherwise the CPU</td></tr>
+<tr><td>Sparse solver library</td><td>Intel MKL PARDISO; a warning if it is missing (SciPy SuperLU is several times slower)</td></tr>
+<tr><td>Free disk space where runs are saved</td><td>a warning below 5 GB (3-D fields and large runs need several GB)</td></tr>
+</table>
+<p>The server applies this plan to every estimate and every run, batches included, while <b>Optimise for this PC</b> is on (the default). Changing the cores, the compute device or the memory fit by hand turns it off and uses your values; turning it on again restores the plan. Every run log starts with a line such as <i>This PC: Intel(R) Core(TM) Ultra 5 125H, 14 cores / 18 threads, 15.6 GB RAM (6.0 GB free), no usable GPU (Intel(R) Arc(TM) Graphics) -&gt; CPU, Intel MKL PARDISO. Run: 14 threads, compute auto, mesh fitted to memory (Optimise for this PC).</i> The same information is served at <code>/api/system</code>.</p>
+<section class="partpage"><div class="kicker">Part C</div>
+<div class="part">Using the software</div>
+<div class="lead">ShapeSpro is organised as a seven-step workflow in the left sidebar. Steps 2-7 unlock once a shape is loaded and has passed the geometry check. <i>Back</i> and <i>Next</i> buttons at the foot of the inspector walk through the steps, and every value in the Solve summary can be clicked to jump to the step that sets it.</div></section>
+<h1>12. The workflow, step by step</h1>
+<h2>12.1 The window</h2>
+<p>The window has a <b>sidebar</b> (the seven steps with their current values, and a <i>Project</i> group with <i>Saved runs</i> and <i>New geometry</i>), a central <b>viewport</b> with two tabs (<i>3D Model</i> and <i>Results</i>), a right-hand <b>property inspector</b> for the current step, and a bottom <b>console</b> with <i>Messages</i>, <i>Warnings</i> and <i>Errors</i> tabs and a progress bar. The header carries a status badge, <i>Refresh</i>, <i>About</i>, and a red <i>Stop simulation</i> button while a study runs. The status bar shows units (SI, mm, GHz), the band and the solver state.</p>
+<h2>12.2 Step 1: Geometry</h2>
+<figure class="right"><img src="img/f045_044.png" style="width:174pt"><figcaption>Step 1 inspector.</figcaption></figure>
+<p>The sample is built from <b>parts</b>, stacked along the wave direction from port 1 to port 2. Add each part from:</p>
+<ul>
+<li>a <b>3-D file</b> (STL, OBJ, PLY, OFF, 3MF, GLB, STEP, IGES) uploaded or given as a path on disk;</li>
+<li>a <b>TPMS cell</b> from the library: gyroid, Schwarz P, Schwarz D, Fischer-Koch S, Lidinoid or Schoen F-RD, as a sheet or a solid, with a chosen solid fraction and cell size;</li>
+<li>a <b>primitive</b>: block, cylinder, sphere, cone, pyramid or wedge.</li>
+</ul>
+<p>Choose whether it is a new part or replaces the selected one. For each part you set:</p>
+<ul>
+<li><b>Periodic unit cell</b> or <b>Whole object</b> (Section 6.2);</li>
+<li><b>Rotate 90°</b> about X, Y or Z (the wave travels along z, E along y: a cylinder along y is the classic inductive post);</li>
+<li><b>Split into bodies</b>, which separates the disconnected pieces of a multi-body file so each gets its own material (core and skin, an insert);</li>
+<li>a name, and an <b>air spacer</b> before it; reorder parts with ↑ and ↓ or remove with ×.</li>
+</ul>
+<p>An object wider than the opening is refused, with a hint to rotate it, stretch it or pick a larger waveguide. If a file&#x27;s unit was inferred from its size (an STL written in metres, say) the check holds the shape until you press <i>Confirm size</i>.</p>
+<p>Below the loaded shape, the <b>Shape analysis</b> box (Section 13.1), <b>Geometry check</b> and mesh quality tools appear.</p>
+<h2>12.3 Step 2: Material</h2>
+<figure class="right"><img src="img/f046_045.png" style="width:174pt"><figcaption>Step 2 inspector.</figcaption></figure>
+<p>The inspector lists the <b>project materials</b> (colour-coded, with usage count). <i>Add material</i> adds a preset. Selecting a material opens <b>Edit material</b>:</p>
+<ul>
+<li><b>Name</b> and <b>Preset</b> (Section 14.6);</li>
+<li><b>Permittivity defined by</b> Complex ε, Loss tangent or Conductivity (Section 4.2), with ε′ and the matching loss field;</li>
+<li><b>μ′ and μ″</b>, for magnetic materials (ferrite, carbonyl iron);</li>
+<li><b>Surface coating</b>: <i>None</i>, <i>Sheet resistance</i> (Ω/□) or <i>Film σ + thickness</i> (Section 8.3);</li>
+<li>read-outs of tan δ and whether the material is magnetic, plus the source note of built-in data;</li>
+<li><b>Frequency dependence</b>: <i>Constant ε</i> or <i>Dispersive model</i> (below);</li>
+<li><b>Save to my library</b> keeps the edited material for every project.</li>
+</ul>
+<p>At the bottom, <b>Assign to the parts</b> chooses the material of every body of every part, and what fills each part&#x27;s empty space (air by default, or a material such as a resin infill). For a periodic single-body lattice in air the <b>Design law</b> card appears (Section 11.5).</p>
+<h3>Dispersive materials</h3>
+<figure class="right"><img src="img/f047_046.png" style="width:174pt"><figcaption>Dispersive fitting.</figcaption></figure>
+<p>Choose <i>Dispersive model</i>, then <b>Fit to</b> one of three sources: the preset&#x27;s measured curve, <i>a run&#x27;s ε<sub>eff</sub></i> (pick a finished run), or <i>pasted data</i> (GHz, ε′, ε″ per line). Pick a <b>Model</b> (auto, Debye 1 or 2 poles, Cole-Cole, Lorentz, Drude, measured table), include or leave out the conductivity term, and press <b>Fit model</b>. The fit is shown with a Kramers-Kronig check. The material&#x27;s ε at band centre is used for mesh sizing, and the solver uses the model at every frequency.</p>
+<h2>12.4 Step 3: Waveguide and band</h2>
+<figure class="right"><img src="img/f048_047.png" style="width:174pt"><figcaption>Step 3 inspector.</figcaption></figure>
+<p><b>Sample model</b> chooses how the sample is solved: <b>Whole sample in the guide</b> (the default: the tiled lattice or the object meshed in the guide) or <b>Infinite array · one unit cell</b> (one cell with Floquet ports at the TE<sub>10</sub> angle, Section 11.1; it switches the part to periodic placement, and <i>Fit</i> chooses whether the cell is used as it is or scaled so that whole cells span the opening).</p>
+<p><b>Ports</b> chooses <i>Two-port · transmission</i> (S<sub>11</sub>, S<sub>21</sub>, S<sub>12</sub>, S<sub>22</sub>, R/T/A, ε<sub>eff</sub>, μ<sub>eff</sub>, RCS and the metal-backed check) or <i>One-port · metal-backed</i> (a metal short right behind the sample: S<sub>11</sub>, return loss, R, A = 1 − R, a <code>.s1p</code> file, and ε<sub>eff</sub> by the short-circuited-line method for one full-width non-magnetic layer).</p>
+<p><b>Symmetry</b>: <i>Auto (¼ or ½ if symmetric)</i>, <i>Half · x = a/2</i>, <i>Half · y = b/2</i> or <i>Off (whole guide)</i> (Section 11.4), and <b>Lattice position</b>, which can centre the lattice in the guide.</p>
+<p>Then: the <b>band preset</b> (14 standard guides from WR-430 to WR-28, Section 4.3, or custom) with <i>a</i> and <i>b</i>; <b>start, stop and number of points</b> (the step Δf is shown); the TE<sub>10</sub> and TE<sub>20</sub> cutoffs; the <b>air gaps</b> (<i>Auto</i> or <i>Set</i>); the <b>thickness in unit cells</b> for a periodic part; the <b>placement</b> of a whole object (<i>Centred, real size</i> or <i>Stretch to fill opening</i>); and the <b>side gaps</b>, the clearance between a periodic sample and the x and y walls, as a printed sample narrower than the guide has (0.1 and 0.3 mm per side lowered the apparent ε of a ε = 2.7 slab by 3 % and 8 %). For a non-magnetic sample with side gaps the Results then also show the ε corrected for them (Section 7.2), which is the ε of the material filling the guide.</p>
+<p>The viewport switches to a section view of the tiled sample inside the guide with ports, incident wave and dimensions.</p>
+<figure class="right"><img src="img/f049_048.png" style="width:174pt"><figcaption>Port 2 as a PML.</figcaption></figure>
+<p><b>Behind the sample (port 2)</b> (two-port runs): <i>Wave port · exact</i> (default) or <i>PML · absorbing layer</i>, with the PML thickness <i>Auto</i> or <i>Set</i> (Section 5.5). <b>Run the empty guide</b> solves the guide with no sample for both terminations and shows how much each reflects.</p>
+<figure class="right"><img src="img/f049_049.png" style="width:174pt"><figcaption>Aluminium 6061 walls.</figcaption></figure>
+<p><b>Wall metal</b>: <i>Perfect conductor · lossless</i> (default), one of six metals with its conductivity, or <i>Custom conductivity</i> (at least 10<sup>5</sup> S/m), and the <b>roughness</b> in µm rms (Section 5.4). The hint gives <i>R</i><sub>s</sub> at the band centre and the loss of an empty holder as long as the sample. The metal is applied to the walls between the sample faces and to the short of a one-port run.</p>
+<h2>12.5 Step 4: Mesh and solver</h2>
+<p><b>This PC.</b> The card at the top of step 4 shows what ShapeSpro found (CPU and cores, total and free memory, GPU, solver library, free disk space) and, with <b>Optimise for this PC</b> on, what each run will use: all physical cores, the compute device, and a mesh fitted to the memory free at run time with today&#x27;s budget (Section 11.8). <span class="m">↻</span> reads the free memory again. Hints below it name what limits the PC: no usable GPU, little RAM, little free memory or disk space. Changing <i>CPU cores</i>, <i>Compute device</i> or <i>Fit to this PC</i> by hand turns the optimisation off.</p>
+<figure><img src="img/f050_050.png" style="width:223pt"><figcaption>The This PC card: a 14-core Intel Core Ultra 5 125H with 15.6 GB and integrated Intel Arc graphics, so every run uses 14 cores on the CPU with the mesh fitted to the free memory.</figcaption></figure>
+<figure class="right"><img src="img/f051_051.png" style="width:174pt"><figcaption>Step 4 inspector.</figcaption></figure>
+<ul>
+<li><b>Mesh type</b>: <i>Tetra · gmsh</i> (default), <i>Tetra · voxel</i>, <i>Hexa · bricks</i> or <i>Prism · extruded</i> (Section 6.5). The hint below says what each is for; bricks and prisms switch the order to 1.</li>
+<li><b>Mesh density</b>: Coarse / Medium / Fine, or per wavelength for a whole object.</li>
+<li><b>Fit to this PC</b> (on by default): coarsens the mesh until the run fits the memory (Section 6.4).</li>
+<li><b>Port modes</b>: 1-20 (default 6).</li>
+<li><b>CPU cores</b>: 1 to the PC&#x27;s physical cores (default: all of them, Section 11.2). Results do not depend on it.</li>
+<li><b>Material model</b>: conforming mesh (default) or sub-cell averaging (Section 6.3). For the infinite-array model the conforming model cuts the periodic unit cell.</li>
+<li><b>Curved elements on object surfaces</b> (on by default).</li>
+<li><b>Fast frequency sweep</b>, <b>field and absorbed-power maps</b> (on by default, at most one extra solve), <b>out-of-core</b> (the factorization may use the disk when memory is short) and <b>mesh convergence study</b> (Coarse + Medium + Fine, about 5× the Medium time, with an extrapolated result and error bands).</li>
+<li><b>Element order</b>: 1, 2 (default) or 3; 1 for quick sweeps, 3 for dense layers (Section 5.1).</li>
+<li><b>Adaptive mesh refinement</b> (on by default): the mesh starts coarse and is refined where the field error is largest until the change of the S-parameters between passes (ΔS) is below a target. When it is on, four fields appear: the <b>ΔS target</b> (default 0.01), <b>Max passes</b> (2-20, default 8), <b>Refined per pass</b> (default 30 % of the elements) and the <b>Solution frequencies</b> (empty: band start, centre and end). It works for both sample models and is switched off while the mesh convergence study is on (Section 11.6). Every adaptive run reports mesh error bars on S, R, T, A, ε and μ; with it off, results have none.</li>
+<li><b>Compute device</b>: <i>Auto</i>, <i>CPU</i> or <i>GPU</i> for the sparse solve. The line below it says what GPU was found. <i>Test GPU speed</i> (shown when a GPU and its library are found), <i>Install GPU support</i> and <i>Install from a folder</i> (shown when an NVIDIA GPU is found without the library) and <i>Check again</i> (after installing a driver) are explained in Section 11.7.</li>
+</ul>
+<p>A live <b>estimate</b> shows the number of unknowns, run time and memory, and which part sets the element size. If the memory is too large the panel lists changes that would fit; a run is still refused above 2× the RAM. With adaptive refinement on, the estimate assumes five passes that start from a mesh with an eighth of the unknowns and grow about 50 % per pass, ending near the chosen density at most; the loop usually stops earlier.</p>
+<figure class="right"><img src="img/f052_052.png" style="width:174pt"><figcaption>Accuracy and speed options, with adaptive refinement and the compute device.</figcaption></figure>
+<p>The lower part of the step 4 inspector. Adaptive refinement is on (the default) and shows its four fields; its hint says that the results carry mesh error bars. The compute device is <i>Auto</i>; on a PC without an NVIDIA GPU a line below it says that studies run on the CPU and offers <i>Check again</i>.</p>
+<h2>12.6 Step 5: RCS setup</h2>
+<figure class="right"><img src="img/f053_053.png" style="width:174pt"><figcaption>Step 5 inspector.</figcaption></figure>
+<p>Sets the coated plate used for the radar cross section: <b>plate size</b> (default 180 × 180 mm), the <b>angle range</b> (default up to 60°, 481 points), the <b>full-wave metal-backed check</b> on or off, and its <b>number of check frequencies</b> (default 8; the check itself is evaluated at 101 points). It is not used by the infinite-array model, and for a whole object that does not span the guide the RCS does not apply.</p>
+<h2>12.7 Step 6: Solve</h2>
+<figure class="right"><img src="img/f054_054.png" style="width:174pt"><figcaption>Step 6 inspector.</figcaption></figure>
+<p>Enter a <b>run name</b>, review the settings summary (click any value to edit that step), and press <b>Run</b>. The <b>stage list</b> shows live progress and the console prints levelled messages (INFO, OK, WARN, ERR). <b>Stop simulation</b> (header, every step, and here) ends the run at once, even in the middle of a matrix factorization: each study runs in its own process, which is terminated so its memory is freed. Nothing from a stopped run is saved (results are written under a temporary name and appear only when complete) and your settings are unchanged. A run started in another window shows up, with its Stop button, within about 10 s. The server refuses a run whose shape has not passed the geometry gate, or whose materials are not passive.</p>
+<h2>12.8 Step 7: Results and saved runs</h2>
+<p>The <i>Results</i> tab opens the selected saved run (choose another from the <i>Saved run</i> menu; <i>Delete</i> removes one). <i>Open folder</i> shows the run&#x27;s files, <i>Save figures</i> saves every chart as a PNG into the run folder, <i>Training data</i> writes the training tables (Section 14.13), <i>Report .docx</i> and <i>Report PDF</i> make the run report (Section 14.12) and <i>Compare runs…</i> opens the comparison (Section 14.11). Section 14.1 describes every section. <b>Saved runs</b> in the sidebar lists all runs; they are plain folders under <code>projects\</code>, so deleting a folder deletes the run.</p>
+<p><b>Notes and tags.</b> Under each run&#x27;s title, <i>Add notes and tags to this run…</i> opens a box for tags (comma separated, for example <i>paper-1, X band, reference</i>) and free notes. They are kept beside the runs in <code>data\run_notes.json</code>, so a run folder is never rewritten; the tags show in the run list and in Compare. The <b>search box</b> above the run list filters by name, tag or note.</p>
+<figure><img src="img/f055_055.png" style="width:487pt"><figcaption>The head of a run: the export buttons, with Save figures, Training data and the two report formats.</figcaption></figure>
+<figure><img src="img/f055_056.png" style="width:397pt"><figcaption>Notes and tags of a run.</figcaption></figure>
+<h1>13. Shape tools</h1>
+<h2>13.1 Shape analysis</h2>
+<p>Under the loaded shape, a box with four tabs measures what the simulation sees (on a voxelized model, about 10 s; automatic for meshes up to 2 M triangles, otherwise press <i>Measure shape</i> or <i>Analyse mesh</i>). A periodic cell is measured with its faces wrapped; a whole object sits in open air.</p>
+<table>
+<tr><th>Tab</th><th>Values</th></tr>
+<tr><td>Overview</td><td>size, solid and box volume, porosity, surface area, specific surface S<sub>v</sub> and S<sub>v</sub>L, mean wall and pore size, tortuosity along E, pieces and genus, thinnest walls against the element size</td></tr>
+<tr><td>Pores</td><td>wall thickness and pore size (mean ± sd, thinnest 5 %, largest), hydraulic pore diameter 4φ/S<sub>v</sub>, open and closed porosity, closed pores, solid pieces, Euler number, surfaces and genus, surface orientation <span class="m">⟨</span>n²<span class="m">⟩</span> and anisotropy</td></tr>
+<tr><td>Tortuosity</td><td>per axis, for air and solid: geometric τ<sub>geo</sub>, diffusive τ<sub>diff</sub> and relative conductance σ<sub>eff</sub>/σ<sub>0</sub></td></tr>
+<tr><td>Mesh</td><td>mesh quality and repair (Section 13.3)</td></tr>
+</table>
+<p><b>How they are measured.</b> Wall thickness and pore size are <i>local thickness</i>: the diameter of the largest sphere that fits in the phase and covers the point, averaged over the volume. τ<sub>geo</sub> is the mean shortest path through the phase between opposite faces (26-neighbour voxel graph) over the straight distance. τ<sub>diff</sub> = φ/(σ<sub>eff</sub>/σ<sub>0</sub>) comes from a conduction solve in the phase. The genus is the total genus of the solid-air surfaces. Checks: a 2 mm plate measures 1.92 mm and a 4 mm sphere 3.93 mm; straight channels give τ = 1.000 and 45° channels τ<sub>diff</sub> = 2.005 (exact: 2); the 30 % gyroid sheet in a 5 mm cell has a 0.465 mm wall, 2 surfaces, genus 10, and τ<sub>diff</sub> of 1.67 (solid) and 1.98 (air).</p>
+<h2>13.2 Geometry check (the gate)</h2>
+<p>Every shape is screened before the study steps open. The checks are those of the TPMS Geometry Lab, ported to Python, and are diagnostic: nothing in the mesh is changed.</p>
+<table>
+<tr><th>Check</th><th>Meaning</th></tr>
+<tr><td>Facets</td><td>non-finite coordinates, zero-area or collapsed, exact and weld-induced duplicates</td></tr>
+<tr><td>Edges</td><td>open boundary edges, non-manifold edges (more than two facets), winding conflicts</td></tr>
+<tr><td>Vertices</td><td>non-manifold vertices (bow-ties, point contacts)</td></tr>
+<tr><td>Shells</td><td>edge-connected pieces: closed or open, winding, area, signed volume</td></tr>
+<tr><td>Quality</td><td>slivers (q = 4√3·A/Σedge² below 0.05), edges shorter than 0.01 mm</td></tr>
+<tr><td>Intersections</td><td>crossing or touching triangle pairs (bounded screen; <i>Partial</i> is never a pass)</td></tr>
+</table>
+<p>The result is <b>Passed</b> (steps open automatically), <b>Needs review</b> (steps 2-7 stay locked until you choose <i>Repair mesh</i>, which re-checks the repaired copy, or <i>Continue anyway</i>, recorded as <i>Accepted with findings</i>) or <b>Blocked</b> (fewer than four usable facets). What holds the gate is what matters to the voxelizing solver: holes, flipped or branching facets, point contacts and crossings. Zero-area facets, slivers and short edges are warnings only, and open edges lying on the faces of the bounding box are expected on a periodic cell. Coordinates are compared at float32 precision and vertices closer than the <b>weld tolerance</b> (default one millionth of the size; set under <i>Thresholds</i>) are one vertex. <i>Report</i> and <i>JSON</i> download the full result.</p>
+<h2>13.3 Mesh quality and repair</h2>
+<p>The <b>Mesh</b> tab lists open and non-manifold edges, zero-area and duplicate triangles, orientation, the number of bodies, edge lengths, slivers (angle below 5°), and the solid fraction from the triangles compared with what the simulation&#x27;s voxelizer reads. The verdict is <i>Good</i>, <i>Minor issues</i> or <i>Needs repair</i>. <b>Repair mesh</b> makes a watertight copy in two stages: clean-up (merge duplicate vertices, remove degenerate and duplicate triangles, make the orientation outward) and, only if still open, a rebuild from a voxel model at the mesh&#x27;s own edge length, lightly smoothed with cut faces kept flat. The copy is saved as <code>uploads\&lt;name&gt;_repaired.stl</code>, with before and after values; <i>Undo repair</i> restores the original and <i>Download STL</i> saves the current mesh. Example: a Schwarz P cell with 147 open edges was rebuilt watertight and its solid fraction moved from 28.58 % to 28.56 %.</p>
+<h2>13.4 Simplify shape</h2>
+<p>For meshes of 20,000 triangles or more, <i>Simplify shape</i> keeps ½, ¼ or 1⁄10 of the triangles by volume-preserving quadric edge collapse (VTK) after welding, then puts vertices back onto the bounding box so a unit cell keeps its exact size. The copy is <code>uploads\&lt;name&gt;_simplified.stl</code>; <i>Undo simplify</i> goes back. This speeds up loading, checking, analysis and the 3-D view; it does <b>not</b> make the simulation much cheaper, because the solver builds its own mesh (use <i>Fit to this PC</i>). At ¼, volume changed by 0.008-0.030 % on files of 0.7-3.9 million triangles.</p>
+<h1>14. Studies, results and libraries</h1>
+<h2>14.1 Reading the Results</h2>
+<p>The header of a run shows its name, shape, materials, band and date, with downloads (<i>Excel</i>, <i>Figure</i>, <i>RCS figure</i>, <i>Touchstone .s2p</i>, <i>Open folder</i>) and a row of key numbers.</p>
+<figure><img src="img/f058_057.png" style="width:487pt"><figcaption>Key numbers: band-mean R, T and A, ε_eff at 10.3 GHz with Hashin-Shtrikman bounds, best RCS reduction, full-wave check and problem size.</figcaption></figure>
+<p><b>TE / TM / Both.</b> A switch at the top of the results chooses the polarization that every chart and table shows (the RL, SE, Smith chart and the polar RCS cut follow it).</p>
+<h3>Solver health</h3>
+<p>The first box of every run lists the health checks of Section 10.4 with the worst value, where it occurred and the limit. It is collapsed when everything passes and open when a check warns or fails; the run list marks such a run with <i>health !</i> or <i>health </i>✕.</p>
+<figure><img src="img/f058_058.png" style="width:487pt"><figcaption>Solver health checks of a waveguide run: passivity, reciprocity and energy balance pass; the other two have no data in this run.</figcaption></figure>
+<h3>S-parameters and power balance</h3>
+<p>Charts of |S| in dB or linear, the phase of S<sub>11</sub>, S<sub>21</sub>, S<sub>12</sub> and S<sub>22</sub> (wrapped to ±180°), the power balance R, T, A, and ε′, ε″ extracted (Section 7.2) against the Hashin-Shtrikman band; plain NRW is drawn dashed where the iterative fit differs from it, and a run with side gaps adds the gap-corrected ε′ and ε″ in amber. Hover shows values, chips switch views and <span class="m">⤓</span> saves a chart as PNG.</p>
+<figure><img src="img/f059_059.png" style="width:487pt"><figcaption>S-parameters, power balance and effective permittivity.</figcaption></figure>
+<h3>Radar cross section</h3>
+<p>Monostatic RCS versus frequency (bare plate and coated plate), the RCS reduction with the full-wave metal-backed check overlaid (the two dashed curves compare the real lattice against the homogeneous ε<sub>eff</sub> model), RCS versus angle for TE and TM at selectable frequencies, and the reduction versus angle.</p>
+<figure><img src="img/f060_060.png" style="width:487pt"><figcaption>Coated-plate radar cross section (physical optics) with the full-wave check.</figcaption></figure>
+<h3>Reflection loss (RL)</h3>
+<p>RL against frequency on metal (Section 7.4), with the −10 dB line and the band below it shaded. A table gives for every curve RL<sub>min</sub>, its frequency, the range or ranges where RL ≤ −10 dB and the EAB. For a waveguide run, type other thicknesses (mm, comma separated) to compare where the valley would fall; the run&#x27;s own thickness is drawn bold. <i>CSV</i> saves all curves. Both axes are labelled (<i>Frequency (GHz)</i>, <i>Reflection loss, RL (dB)</i>) on the page and in the PNG. <i>Journal figure…</i> opens the publication editor: choose IEEE, Elsevier, Nature, ACS, thesis or slide layout, edit the labels, fonts and styles, and save PDF, EPS or SVG (vector) or TIFF / PNG at 300, 600 or 1200 dpi.</p>
+<figure><img src="img/f061_061.png" style="width:487pt"><figcaption>Reflection loss of a waveguide run at its own thickness and at 1-5 mm (transmission-line model from ε_eff and μ_eff).</figcaption></figure>
+<p><b>RL heatmap.</b> Below the RL chart of a waveguide run, the heatmap of RL over thickness × frequency (Section 7.4). <i>Lines</i> turns on the −10 dB contour (solid), the −20 dB contour (dashed), the quarter-wave line (dash-dot), the sample&#x27;s own thickness (white) and a circle on the deepest point; they are off by default. Set the thickness range, the colour scale (<i>Auto</i> or 0 to −10 … −60 dB) and the colours; hover to read RL and the share of power absorbed. <span class="m">⤓</span> <i>PNG</i> saves a journal figure (7 in wide, 600 dpi, Arial, no title), <i>CSV</i> the grid and <i>Edit</i> opens the heatmap editor (below).</p>
+<figure><img src="img/v119_rlmap.png" style="width:487pt"><figcaption>RL heatmap over thickness × frequency of a carbon-loaded gyroid lattice (clean map, lines off).</figcaption></figure>
+<p><b>Absorption heatmap.</b> Below the RL heatmap, with the same thickness range. For a two-port run it shows A = 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|² of the sample between the two ports at every thickness (Section 7.4), in %, in the run&#x27;s guide (TE<sub>10</sub>, as measured) or as a plane wave in free space; under the map the run&#x27;s own 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|² is given for comparison. The <b>Absorption vs thickness</b> chart beside it draws A against thickness for the band mean and three frequencies. Hover shows A, |S<sub>11</sub>|² and |S<sub>21</sub>|²; the CSV holds all three grids. A one-port run shows A = 1 − |Γ|² of the sample on metal.</p>
+<figure><img src="img/v119_absmap.png" style="width:487pt"><figcaption>Two-port absorption heatmap A = 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|² of the same sample in WR-90, with the summary line and the start of the <i>Absorption vs thickness</i> chart.</figcaption></figure>
+<figure><img src="img/v119_absd.png" style="width:470pt"><figcaption>Absorption vs thickness: band mean and three frequencies; the dashed vertical line is the sample&#x27;s own thickness.</figcaption></figure>
+<p><b>Impedance matching heatmap.</b> |Z<sub>in</sub>/Z<sub>0</sub>| of the sample on metal over the same thickness × frequency grid (Section 7.4); 1 is a perfect match. Optional contours at 1, 0.8 and 1.2, the quarter-wave line, the sample&#x27;s thickness and the best match; hover shows |Z|, Z<sub>in</sub>/Z<sub>0</sub> and RL; journal PNG, CSV (|Z|, Re, Im) and the editor.</p>
+<figure><img src="img/v119_zmap.png" style="width:487pt"><figcaption>Impedance matching heatmap |Z<sub>in</sub>/Z<sub>0</sub>| on a metal plate; 1 (light blue in this colour scale) is a perfect match.</figcaption></figure>
+<p><b>Delta-function map.</b> A section of its own after the RL charts: |Δ| over thickness × frequency (Section 7.4), with contours at 0.2 (good) and 0.4 (acceptable) and the RL = −10 dB line of the same ε, μ overlaid. Choose the run&#x27;s effective medium or the full-NRW ε and μ as the source; a note warns when no thickness of the range is matched. PNG, CSV and the editor.</p>
+<figure><img src="img/v119_delta.png" style="width:487pt"><figcaption>Delta-function map |Δ| over thickness × frequency; small |Δ| marks thicknesses that both match and attenuate.</figcaption></figure>
+<p><b>Heatmap editor.</b> <i>Edit</i> on the RL, absorption, impedance and |Δ| maps opens a publication editor: journal layout (IEEE, Elsevier, Nature, ACS, thesis, slide), font and size, axis and colour-bar labels, a panel label, 12 colour maps (Viridis, Cividis, greyscale …), the colour range, shading, the colour-bar position, axis limits and ticks, and every line on the map on or off with its own colour, style and width. It saves PDF, EPS or SVG (vector axes and text) or TIFF / PNG at 300-1200 dpi, and the preview is the saved file.</p>
+<h3>n, z, ε and μ</h3>
+<p>For a two-port run of one sample: ε and μ extracted together by full NRW (Section 7.2), with the refractive index n and the wave impedance z, as charts of the real and imaginary parts, a table at chosen frequencies and a CSV. A verdict says whether the sample shows a magnetic response (μ′ away from 1 or μ″ above zero) or behaves as the non-magnetic medium it should be. Frequencies where |S<sub>11</sub>| is too small for NRW are left out and marked.</p>
+<figure><img src="img/v119_constitutive.png" style="width:487pt"><figcaption>n, z, ε and μ by full NRW: μ stays at 1 within 0.008, so the sample has no magnetic response.</figcaption></figure>
+<h3>Shielding effectiveness (SE)</h3>
+<p>For a two-port waveguide run (Section 7.6): SE<sub>T</sub>, SE<sub>R</sub> and SE<sub>A</sub> against frequency, the absorption share SE<sub>A</sub>/SE<sub>T</sub> with the absorption-dominated region shaded, and a table of the band means, the minimum SE<sub>T</sub> and its frequency, the share, the mechanism and where SE<sub>T</sub> ≥ 20 dB. <i>CSV</i> saves every curve.</p>
+<figure><img src="img/f062_063.png" style="width:487pt"><figcaption>Shielding effectiveness of a 5 mm graded gyroid layer in WR-90: 5.9 dB on average, 85 % of it by absorption.</figcaption></figure>
+<h3>Loss tangent and attenuation</h3>
+<p>tan δ<sub>e</sub> and tan δ<sub>m</sub> of the effective medium beside the solid material&#x27;s own tan δ, and the attenuation constant in free space and in the filled WR-90 guide, in Np/m or dB/m (Section 7.5).</p>
+<figure><img src="img/f063_064.png" style="width:487pt"><figcaption>Loss tangent and attenuation constant of the effective medium.</figcaption></figure>
+<h3>Cole–Cole plot</h3>
+<p>After <i>Loss tangent and attenuation</i>: ε″ against ε′ of the effective medium (Section 10.5), one marker per frequency, the lowest frequency in grey; a magnetic sample gets a second chart of μ″ against μ′. Like every chart it has edit, PNG and CSV buttons. A carbon-loaded gyroid has an almost constant ε over X band (2.5407 to 2.5409 − j0.82), so its plot is one cluster with the note that ε changes by less than 1 %.</p>
+<figure><img src="img/f063_065.png" style="width:487pt"><figcaption>Cole–Cole plots of a test material with an analytic Debye ε (ε<sub>∞</sub> = 3, ε<sub>s</sub> = 9, relaxation at 9 GHz) and μ (relaxation at 6 GHz) over 2–18 GHz, for illustration: a semicircle per relaxation. These are model values, not a simulation.</figcaption></figure>
+<h3>Smith chart of the absorber</h3>
+<p>Z<sub>in</sub>/Z<sub>0</sub> of the sample on metal across the band, with the matched region |Γ| &lt; 0.316 (RL better than −10 dB) shaded and the end frequencies labelled; beside it the RL of the same curves. An absorber is good where its curve passes through the shaded circle; a curve that circles round the outside shows a thickness or impedance mismatch. It uses the effective ε and μ of the run (as a plane wave at the chosen angle).</p>
+<figure><img src="img/f064_066.png" style="width:487pt"><figcaption>Absorber Smith chart with the matched region, and the reflection loss of the same curves.</figcaption></figure>
+<h3>Polar RCS</h3>
+<p>Inside the <i>Radar cross section</i> section of a waveguide run, the RCS pattern of the coated plate is drawn against a PEC plate of the same size (Section 9.2). Choose <i>Bistatic</i> (360°, E- or H-plane) or <i>Monostatic</i>, the frequency (the default is the frequency of the largest reduction) and the layout: <b>Journal style</b> (backscatter at the top, a mirrored dBm² scale on the left, the ±60° sector shaded, peak markers with labels, a boxed legend and caption; the coated curve is dashed on the forward side, where it coincides with PEC) or <b>CST style</b>. Beside it, the same data as RCS against θ in Cartesian axes. <i>SVG</i>, <i>PNG</i> (2800 px wide) and <i>CSV</i> save the figure for a paper.</p>
+<figure><img src="img/f065_067.png" style="width:307pt"><figcaption>Bistatic RCS in the journal layout: PEC plate (black) and the coated plate (red, dashed on the forward side).</figcaption></figure>
+<figure><img src="img/f065_068.png" style="width:448pt"><figcaption>The same pattern against θ in Cartesian axes.</figcaption></figure>
+<h3>Accuracy and validity</h3>
+<p>Four cards: <b>Mesh resolution</b> (longest edge against its limit, and elements across walls, per part and for the air); <b>Effective medium</b> (valid, caution, not valid); <b>Kramers-Kronig</b> (consistent or not, with the best causal model); <b>Mesh convergence</b> (observed order and an error band per quantity from a Roache grid-convergence index). Charts below give the effective-medium indicators, the Kramers-Kronig overlay of ε′ extracted and predicted, the three-mesh convergence with the extrapolated curve, and the <b>higher-order modes at the ports</b>: each mode&#x27;s amplitude relative to the incident TE<sub>10</sub> at the port planes, with the projection floor (the level a mode reads from TE<sub>10</sub> leakage alone because the modes are not exactly orthogonal on the port mesh). A value near the floor is numerical; one well above it is near field reaching the port.</p>
+<p>The key-result tiles at the top of the page add the bar where a run has one, for example &quot;|S₁₁|², band mean · mesh ±0.0012&quot;.</p>
+<p>A run made with <b>adaptive refinement</b> adds a fifth card, <b>Adaptive mesh refinement</b>, with a <i>Converged</i> or <i>Not converged</i> badge, the reason the loop stopped, the solution frequencies, a table of every pass (elements, ΔS, error indicator), the rough size of the error still left and a table of the <b>mesh error bars</b> (the largest over the band for S<sub>11</sub> to S<sub>22</sub>, R, T, A, ε<sub>eff</sub> and μ<sub>eff</sub>); and a chart of ΔS against its target with the number of elements on the right axis. A header note says which hardware solved the sparse systems when it is worth saying: the GPU was used, was timed and not used (with the measured ratio), or was abandoned after a failure.</p>
+<figure><img src="img/f066_069.png" style="width:487pt"><figcaption>The Accuracy and validity cards of an adaptive run: the new card shows the four passes of a gyroid study (ΔS 0.026, 0.012, 0.006).</figcaption></figure>
+<figure><img src="img/f066_070.png" style="width:298pt"><figcaption>ΔS between passes against the target (left axis) and the number of elements (right axis).</figcaption></figure>
+<figure><img src="img/f067_071.png" style="width:487pt"><figcaption>Accuracy and validity cards, effective-medium indicators and the Kramers-Kronig overlay.</figcaption></figure>
+<figure><img src="img/f067_072.png" style="width:487pt"><figcaption>Mesh convergence and higher-order modes at the ports.</figcaption></figure>
+<h3>Impedance</h3>
+<p>Smith charts of S<sub>11</sub> (and S<sub>22</sub>) and of S<sub>21</sub> with a hover read-out of Γ and Z/Z<sub>0</sub>, and the normalized input impedance Z<sub>in</sub>/Z<sub>0</sub> against frequency (a perfect match is 1 + j0), with the near-match band shaded.</p>
+<figure><img src="img/f068_073.png" style="width:487pt"><figcaption>Smith charts of reflection and transmission.</figcaption></figure>
+<figure><img src="img/f068_074.png" style="width:487pt"><figcaption>Normalized input impedance.</figcaption></figure>
+<h3>3-D absorption and power flow</h3>
+<p>The sample drawn in 3-D, coloured by where it absorbs (% of incident power per mm³, log or linear scale), with <b>Absorption on the shape</b>, <b>Power-flow arrows</b> (Poynting vector in the E-plane, H-plane or whole volume), <b>Flow lines</b> followed from 36 seeds in front of the sample (red to grey as the power falls), and <b>Wave animation</b> of E(t) through one period. <i>Show where X % of the power is absorbed</i> keeps colour only on the hottest regions that together absorb X %. <i>Cut</i> along x, y or z removes the part in front of the cut and shows the density inside the walls. <i>Snapshot</i> saves a PNG. A chart shows the absorbed power per mm of depth with its running total and per-cell share.</p>
+<figure><img src="img/f069_075.png" style="width:487pt"><figcaption>3-D absorption view: the gyroid coloured by absorbed power density, with flow lines.</figcaption></figure>
+<figure><img src="img/f069_076.png" style="width:487pt"><figcaption>Absorbed power against depth and against distance from the surface.</figcaption></figure>
+<p><b>Snapshot.</b> <i>Snapshot</i> saves the view as a PNG on a white background with its colour bar; choose the camera (current, front, side, top, isometric …) and the size (screen, 2× or 3×).</p>
+<p><b>Fields for 1 W incident.</b> New runs also store the power-loss density (W/m³), |E| (V/m) and |H| (A/m) for 1 W incident (Section 10.3). Choose the quantity above the view; the shape is then coloured in absolute units with a Jet, Turbo or Viridis map, on a linear or log scale, optionally with the top 1 % clipped, and two cut planes (X = a/2, Y = b/2) are drawn below it with the sample&#x27;s faces dashed. The view can be turned upright as in CST (the wave travelling down). <b>Publication figure</b> saves one PNG at 300 dpi with the three quantities side by side, each with its colour bar and both cut planes. The figure is drawn from the 3-D view, so the Results must be visible on screen while it is made; if the window is hidden or minimized, ShapeSpro says so instead of saving a blank picture.</p>
+<figure><img src="img/f070_077.png" style="width:328pt"><figcaption>3-D fields for 1 W incident on a unit-cell run: power-loss density on the shape and on the two cut planes, with the depth profiles.</figcaption></figure>
+<figure><img src="img/f071_078.png" style="width:487pt"><figcaption>The publication figure (PNG, 300 dpi, shown reduced): power loss, |E| and |H| on the shape and on both cut planes.</figcaption></figure>
+<p><b>Resolution note.</b> Walls show only where the mesh resolves them. A lattice homogenized by the conforming model is a uniform slab to the solver, so its colours show how absorption falls with depth, not the walls; the panel says which case applies. The views add a few seconds to a run and a <code>fields3d.bin</code> of 1-10 MB.</p>
+<h3>CSV data of every chart</h3>
+<p>Every chart has a <b>CSV</b> button beside its edit and PNG buttons and saves the data as plotted: a frequency (or angle) column and one column per curve with its unit; a shaded band as lower and upper columns; curves on different frequencies as one row per point. Smith charts give f, Re, Im, |S|, dB and phase per curve; maps the whole grid; the RCS patterns angle and RCS of every curve. The files start with the chart&#x27;s title and conditions as <code>#</code> lines and carry a byte-order mark, so Excel shows ε, °, µ and subscripts correctly.</p>
+<figure><img src="img/f071_079.png" style="width:348pt"><figcaption>Every chart: edit for publication, PNG and CSV.</figcaption></figure>
+<h3>Air gap in the sample holder</h3>
+<p>For every two-port waveguide run with one non-magnetic ε<sub>eff</sub>, this section shows what a measurement of the sample reads when it does not fill the guide (Section 7.7): a table of ε′ and ε″ at the band centre for gaps of 25, 50, 100 and 200 µm and your own gap, with their change in %, and both curves over the band. Chips put the gap at the y walls, the x walls or both. If the run itself simulated side gaps, the first row is the sample corrected for them. Use it to judge how tight the holder must be, and enter the measured clearance in the validation (Section 14.10) or simulate it (step 3) so it does not enter a comparison.</p>
+<figure><img src="img/f072_080.png" style="width:487pt"><figcaption>Air gap in the sample holder: carbon-loaded gyroid, ε<sub>eff</sub> ≈ 2.64 − j1.73. A 50 µm gap at the y walls lowers ε″ by 4 %, 200 µm by 15 %; gaps at the x walls change almost nothing.</figcaption></figure>
+<h3>Time domain (TDR / TDT)</h3>
+<p>S<sub>11</sub> (reflection) or S<sub>21</sub> (transmission) against time (Section 7.8), with a Hann, Kaiser or no window. The hint gives the range without aliasing and the resolution; the tooltip also gives the distance in the empty guide. t = 0 is the front face of the sample; its back face appears one round trip later. Measured files loaded in the validation are drawn too: a peak the simulation does not have points to the fixture, an air gap or the calibration. Enter a <b>gate</b> (start and stop in ns) and <i>Apply gate</i> to see the gated spectrum next to the original; <i>Gate on</i> chooses the simulation or a measured file.</p>
+<figure><img src="img/f072_081.png" style="width:487pt"><figcaption>Time domain of S<sub>11</sub> with a Hann window and a gate around the front-face reflection; right, the original and gated magnitude of S<sub>11</sub>.</figcaption></figure>
+<h2>14.2 Files written for every run</h2>
+<table>
+<tr><th>File</th><th>Content</th></tr>
+<tr><td><code>results.xlsx</code></td><td>sheets: summary, per_frequency, RCS_vs_angle, full_wave_check, mesh_error_bars (adaptive runs); also Z<sub>in</sub>, validity indicators, Kramers-Kronig prediction, convergence bands and absorbed power by part</td></tr>
+<tr><td><code>results.png</code>, <code>RCS.png</code>, <code>smith.png</code></td><td>summary figures</td></tr>
+<tr><td><code>&lt;name&gt;.s2p</code> / <code>.s1p</code></td><td>Touchstone, reference planes on the sample faces; TE<sub>10</sub>-modal, not renormalised to 50 Ω (the file says so)</td></tr>
+<tr><td><code>results.json</code>, <code>meta.json</code></td><td>machine-readable results; settings, mesh actually used (<code>mesh_note</code>, fractional elements per cell), summary; for adaptive runs <code>adaptive</code> (target, passes with elements, unknowns, ΔS, error indicator and time, the stop reason, the rough remaining error), <code>uncertainty</code> (the mesh error bars: S11-S22 as numbers, R, T, A, eps1 and mu1 per frequency, the factor and whether the loop converged) and <code>compute</code> (requested and used hardware, the CPU and GPU timings that decided it, and any reason the GPU was abandoned)</td></tr>
+<tr><td><code>fields.json</code>, <code>fields3d.json</code> + <code>fields3d.bin</code></td><td>field maps and 3-D views</td></tr>
+<tr><td><code>training_run.csv</code>, <code>training_spectra.csv</code>, <code>training_card.json</code></td><td>the training data of the run (Section 14.13): written when the run finishes; <i>Training data</i> writes them for older runs</td></tr>
+<tr><td><code>figures\*.png</code></td><td>a PNG of every chart of the results page (2400 × 1440, the same image as the chart&#x27;s own download button), saved automatically a few seconds after a finished run&#x27;s results open, or with <i>Save figures</i>. A chart with chips (TE/TM, dB/linear, quantity) is saved as shown; switch and save again for the other view. The 3-D field views are not included (use their <i>Snapshot</i>).</td></tr>
+</table>
+<p>On demand, not stored in the run folder: the <b>run report</b> (<code>&lt;run&gt;_report.docx</code> or <code>.pdf</code>, Section 14.12) and the <b>CSV of any chart</b> (<code>&lt;run&gt;_&lt;chart&gt;.csv</code>).</p>
+<h2>14.3 Infinite array in the waveguide (one unit cell)</h2>
+<p>With <b>Infinite array · one unit cell</b> chosen in step 3 (Section 11.1), the viewport shows the infinite array in the guide: the solved cell outlined, translucent mirrored copies and the ±θ arrows of the two plane waves that make up TE<sub>10</sub>. Step 5 is not used.</p>
+<p><b>Results.</b> A section <i>Waveguide equivalent: S-parameters of the sample in the guide</i> gives S<sub>11</sub> and S<sub>21</sub> (from r<sub>00</sub> and t<sub>00</sub>), R, T and A, ε<sub>eff</sub> by NRW with the guide&#x27;s cutoff, and a chart of the TE<sub>10</sub> angle against frequency. The RL, absorption, impedance and delta-function maps, the Smith chart, SE, loss tangent and the 3-D views work as for a whole-guide run, so the two models can be compared directly with <i>Compare runs</i>. <b>Adaptive refinement</b> refines the periodic grid of the cell (Section 11.6); a <i>Mesh accuracy</i> section shows the passes and the mesh error bars.</p>
+<p>Runs made with the removed <i>Plane wave · infinite array</i> excitation (before 1.16) still open, with their reflection and absorption against angle and frequency.</p>
+<h2>14.4 One-port metal-backed runs</h2>
+<figure class="right"><img src="img/f076_084.png" style="width:174pt"><figcaption>One-port setting.</figcaption></figure>
+<p>The one-port setup puts a metal short right behind the sample, the short-circuited-line measurement of a metal-backed absorber. The viewport draws the metal plate in place of port 2, the mesh ends at the sample (so there are fewer unknowns), and no separate full-wave check is needed. Validation: a 3 mm block of ε = 4 − 0.4j at order 2 gives |S<sub>11</sub> − exact| ≤ 0.0009 and ε<sub>eff</sub> = 3.999 − 0.400j.</p>
+<h2>14.5 Several materials</h2>
+<p>One run can hold any number of materials: <b>stacked parts</b> (a PLA gyroid, a 0.5 mm air gap, a carbon-PLA gyroid and a ferrite sheet), <b>bodies inside a part</b> (core and skin), <b>filled voids</b> (a resin-infilled lattice) and <b>magnetic materials</b> (NRW then extracts μ<sub>eff</sub> too). For one part, NRW gives the ε<sub>eff</sub> of the whole sample; for a stack each layer is simulated alone and homogenized, the RCS uses the layers as a transmission-line stack (TE and TM), and the full-wave check compares that layer model with the real stack. Each part is meshed at its own element size; dense materials (large |n| = √|εμ|) need small elements (Medium is λ/30 inside it for lattices).</p>
+<h2>14.6 The material library</h2>
+<table>
+<tr><th>Group</th><th>Content</th></tr>
+<tr><td>Built-in (typical)</td><td>PLA, PETG, ABS, carbon-loaded PLA, epoxy, alumina, ferrite, carbonyl iron. Rough values; replace them with your NRW measurements.</td></tr>
+<tr><td>MSU TeSLa · THz measured</td><td>18 materials measured by terahertz time-domain spectroscopy at Michigan State University: Rogers RO3003, RO3006 and RO3010, HDPE, LCP, PC, PEEK, PET, PETG, polyimide, Zeonor, PP, PTFE, alumina, InP, Pyrex, quartz and silicon.</td></tr>
+<tr><td>My materials</td><td>your own, kept in <code>data\materials\user_materials.json</code> for every project.</td></tr>
+</table>
+<p><b>Measured by me, and sharing.</b> A new material can be marked <i>Measured by me</i> with the date of the measurement (<i>Measured on</i>); My materials then shows it with a <i>measured</i> tag and the date. <i>Export my materials</i> saves all of them as one <code>ShapeSpro_materials.json</code> (a backup, or to give to a colleague); <i>Import library (.json)…</i> adds the materials of such a file. A material named like one of yours replaces it; one named like a built-in material, or with an invalid date, is skipped with the reason.</p>
+<figure><img src="img/f078_085.png" style="width:397pt"><figcaption>The material library box with the measured-by-me mark, the date and the export and import buttons.</figcaption></figure>
+<p><b>Adding a material</b> (<i>Material library</i> box, step 2): type ε′ with ε″ or tan δ, plus μ′ and μ″ and a source note; or press <i>Save to my library</i> on an edited material; or <i>Import data file…</i> with a measured table (CSV, TXT, DAT or XLSX) with columns frequency, ε′, and tan δ or ε″, optionally μ′ and μ″. Headers such as <i>Frequency</i>, <i>Dielectric Constant</i>, <i>eps&#x27;</i>, <i>Dk</i>, <i>Loss Tangent</i>, <i>tan d</i>, <i>Df</i> are recognised; units come from the header (Hz to THz) or the size of the numbers.</p>
+<p><b>From a measured curve to one value.</b> The solver uses one complex ε and μ per constant material: the median over the run&#x27;s band if the data cover it, otherwise the median of the five lowest-frequency points. The editor shows the rule used, the curve and the source. <b>About the MSU values at X band:</b> they were measured at 0.2-1.7 THz, so ε′ of these low-loss dielectrics changes little down to GHz, but tan δ at THz is usually higher, so ε″ is an upper estimate; silicon&#x27;s GHz loss depends on doping; and the LCP spreadsheet holds exactly the numbers of RO3003 and is marked <i>UNVERIFIED</i>. If you use the MSU data, cite J. A. Hejase, P. R. Paladhi and P. Chahal, <i>IEEE Trans. Compon. Packag. Manuf. Technol.</i> 1(11), 1685-1694 (2011).</p>
+<h2>14.7 Refitting the design law with PySR (optional)</h2>
+<p>With PySR and Julia installed (not part of the installer), the design-law card offers <i>Refit the law</i>: a symbolic-regression search on the 567 dataset rows plus your <i>Solve this cell</i> results (weighted 5× by default). It runs in a separate background process; <i>Family-out</i> validation (about 8 min) refits six times without one TPMS family each, <i>Quick</i> (about 1 min) fits only the final law. The new equation is shown beside the current one with its fit error and unseen-family error; <i>Use the new law</i> switches to it, <i>Discard</i> drops it, and every replaced law is listed under <i>Earlier laws</i> with a <i>Restore</i> button.</p>
+<h2>14.8 Using the solver from Python</h2>
+<p>The <code>femsolver</code> package can be used without the interface: <code>RectWaveguide</code>, <code>run_study</code>, <code>floquet_study</code>, <code>Material</code> and <code>Part</code> are the main entry points, and the <code>fem_em_solver/examples</code> folder has scripts for a slab sweep, cavity modes, convergence, multi-mode ports, a TPMS sample, an STL lattice, the lattice benchmark, power balance from any <code>.s2p</code> file (FEM or VNA) and overlays of two <code>.s2p</code> files. Conventions: SI units, e<sup>+jωt</sup>, z along the guide, broad wall along x. Useful options of <code>StudySettings</code>: <code>adaptive=True</code> with <code>adaptive_delta_s</code>, <code>adaptive_max_passes</code>, <code>adaptive_refine_pct</code> and <code>adaptive_freq_ghz</code>, and <code>compute=&quot;auto&quot;</code>, <code>&quot;cpu&quot;</code> or <code>&quot;gpu&quot;</code>. The result dictionary then has <code>res[&quot;adaptive&quot;]</code> (the pass history) and <code>res[&quot;compute&quot;]</code>. The module <code>femsolver.gpu</code> has <code>detect()</code> and <code>benchmark()</code>, the program&#x27;s own <code>--gpu-info</code> and <code>--gpu-test</code> commands call them.</p>
+<h2>14.9 Batch studies</h2>
+<p>The <b>Batch</b> tab runs one study many times without you having to wait for each run. A batch runs in the background, one study after another; <i>Stop</i> ends it. Finished batches stay listed with their results; deleting a batch keeps its runs.</p>
+<h3>Many materials · one shape</h3>
+<p>The shape, waveguide, mesh and solver settings of the current model are used for up to 10 materials. Each row is a complete material with every option of step 2: <i>Permittivity by</i> complex ε, loss tangent or conductivity σ; μ′ and μ″; a <i>Surface coating</i>; and a dispersion model, kept when the row comes from a project material (<i>Add a project material (step 2)</i>) or the library, or fitted when you use <i>Import data file…</i>. <i>Paste from Excel…</i> adds a block of rows; <i>Material that changes</i> names the part whose material varies in a multi-material model. Each material becomes its own run named <i>shape · material</i>; <i>Use these materials again</i> refills the rows from a finished batch.</p>
+<figure><img src="img/f080_086.png" style="width:487pt"><figcaption>Many materials · one shape: each row is a full step-2 material.</figcaption></figure>
+<h3>Many shapes · one material</h3>
+<p>Up to 10 shape files (STL, OBJ, PLY, 3MF, STEP, IGES …, at most 300 MB each) are simulated with one material, <b>one file at a time, in order</b>: ShapeSpro analyses file 1, fixes it and simulates it, then moves on to file 2, and so on. Each file&#x27;s result is an ordinary run that can be opened as soon as that file is done, only one shape is held in memory at a time, and a file that fails is reported while the batch goes on with the next.</p>
+<ol>
+<li><b>Choose the files.</b> Press <i>Choose folder…</i> (or <i>Choose files…</i>), or drop the files on the box; other files in the folder are ignored, and files whose names differ only in upper or lower case are taken once. Set the <i>File units</i> of all files, the <i>Placement</i> (periodic unit cell or whole object) and <i>Cells thick</i>.</li>
+<li><b>Choose the material.</b> <i>Material of the shapes</i>: from step 2, the library or custom values, a full step-2 row with complex ε, loss tangent or σ, μ′ and μ″, a surface coating and a dispersion model, filled from the chosen material and turned into a custom material when you edit it.</li>
+<li><b>Set the simulation settings</b> of the batch (below).</li>
+<li><b>Run.</b> <i>Analyse, fix and simulate N files</i> starts the batch. For each file in turn: <b>Analyse</b> reads and screens it (Section 13.1: triangles, watertightness, open edges, the geometry check); a file whose unit ShapeSpro could only guess from its size is never simulated and stops with a message until you set the unit. <b>Fix</b> repairs a file with findings (Section 13.3) and checks it again; the repaired copy goes into the batch&#x27;s own folder, so two files of the same name never overwrite each other, and the original is kept. With <i>Continue with pre-check findings that remain after the repair</i> off, a file that still has findings is skipped with the reason; a surface that cannot be used is always skipped. <b>Simulate</b> runs the study, named <i>file name · material</i>.</li>
+</ol>
+<p>While the batch runs, the progress bar shows <i>File k of n: name</i> with that file&#x27;s three steps (1 Analyse, 2 Fix, 3 Simulate), and the status line follows the solver as in a single run (meshing, cell homogenization, each frequency).</p>
+<p><b>Simulation settings of the batch.</b> The section <i>Simulation settings</i> starts from the settings of steps 3-5 and can be changed for this batch alone; steps 3-5 of the project stay as they are. Its header counts the settings that differ from steps 3-5, and <i>Copy from steps 3-5</i> resets them.</p>
+<table>
+<tr><th>Group</th><th>Settings</th></tr>
+<tr><td>Waveguide and band</td><td>band preset with a and b, start, stop and number of points, ports (two-port or one-port), sample model (whole sample or infinite array · one unit cell), symmetry</td></tr>
+<tr><td>Mesh</td><td>mesh type, element order, mesh density, material model, port modes, CPU cores, fit to this PC</td></tr>
+<tr><td>Accuracy and speed</td><td>adaptive refinement (ΔS target, maximum passes, % refined per pass), fast frequency sweep, field maps, mesh convergence study, full-wave metal-backed check and its number of points, compute device, out-of-core</td></tr>
+</table>
+<p>The same rules as in step 4 apply: bricks and prisms are order 1 (an order above 1 switches the mesh type to gmsh tetrahedra), the convergence study and adaptive refinement exclude each other, and the infinite-array model switches the placement to periodic. Wall metal, air and side gaps and the RCS plate still come from steps 3 and 5. The run summary above the start button shows the guide, the band, the mesh type, order and density and whether adaptive refinement is on.</p>
+<figure><img src="img/v119_batch_settings.png" style="width:487pt"><figcaption>The simulation settings of a shapes batch, copied from steps 3-5 and changed here for this batch only.</figcaption></figure>
+<p class="note"><b>A fast first pass over many shapes.</b> Thin-walled lattices are costly to mesh with the conforming material model. To rank many shapes quickly, set the batch to <i>Coarse</i>, order 1 and sub-cell averaging, and turn the field maps and the metal-backed check off; then run the best shapes again with accurate settings. On a 14-core laptop this took two gyroid files from about 3.5 minutes per file to about 30 s per file.</p>
+<p><b>Results.</b> Both kinds of batch end in one comparison: a table with every item (for shapes also the <i>1 Analysis</i> and <i>2 Fix</i> summaries), band-mean A, R and T, the best |S<sub>11</sub>| or R with its frequency and an <i>Open</i> button for the run; overlaid charts of the main curves; and <i>Comparison CSV</i> for the whole table. The table can be sorted by A, R, T or best |S<sub>11</sub>| (click the column title again to reverse); ★ marks the best study in each column, and <i>Results table CSV</i> saves the table in the order shown. A file that could not be read or repaired is listed with the reason.</p>
+<figure><img src="img/v119_batch_results.png" style="width:487pt"><figcaption>A finished shapes batch: two gyroid files in carbon-loaded PLA (ε = 8 − j4), each analysed, fixed and simulated in turn, with the results table (★ on the best values) and the overlaid curves.</figcaption></figure>
+<h2>14.10 Validation against measurements</h2>
+<p>Every waveguide run&#x27;s results have a section <b>Validation against measurement</b> that compares the run with VNA measurements of the printed sample in the manner of ASME V&amp;V 20. <i>Load measurement files…</i> (or drop them on the section) reads Touchstone <code>.s1p</code> /<code>.s2p</code> or CSV; several files are treated as repeat samples. The files stay on this PC and are kept with the run. Per file, <i>Use</i> includes it and <i>Swap ports</i> exchanges the two faces of a sample measured the other way round. Loading a file runs the comparison; <b>Run validation test</b> runs it again (the measured ε is extracted afresh) and reports the verdict in a message. The badge in the section&#x27;s title gives the result: validated, partly validated or not validated, with the number of quantities.</p>
+<p>The panel <b>Reference planes and uncertainty budget</b> (its title line shows the current setup) holds:</p>
+<ul>
+<li><b>Reference planes.</b> If the holder is longer than the sample, give <i>Port 1 plane → sample face L1</i> and <i>L2</i>, the distances from the calibration planes to the sample faces; S11 is multiplied by e<sup>+j2βL1</sup>, S22 by e<sup>+j2βL2</sup> and S21, S12 by e<sup>+jβ(L1+L2)</sup>, with β = √(k<sub>0</sub>² − (π/a)²). L1 + sample thickness + L2 = holder length.</li>
+<li><b>Measured sample thickness</b> for the NRW of the measurement (empty: the simulated thickness). Printed parts are often 0.05-0.1 mm off.</li>
+<li><b>Air gaps.</b> The clearance per side at the x walls, (22.86 − width)/2 in WR-90, and at the y walls, (10.16 − height)/2. The measured ε is corrected for them (Section 7.7), so it compares with a simulation of a sample filling the guide. Gaps at the y walls matter even at 0.05 mm. A gap of half the guide or more is refused, and gaps saved earlier that leave no sample are ignored with a message.</li>
+<li><b>Coverage factor</b> k = 1 (68 %) or 2 (95 %, the usual choice).</li>
+<li><b>Uncertainty budget.</b> Per quantity: the <i>instrument u</i> of one measurement (typical WR-90 TRL values are offered), the <i>model / input u</i> (ε of the filament, printing tolerance; best estimated by re-running with ε ± a few %), and the numerical u from the run&#x27;s mesh-convergence GCI when the run has one.</li>
+</ul>
+<p><b>Quantities and verdict.</b> |S11|, |S21| (dB), <span class="m">∠</span>S21, R, T, A, and ε′, ε″ of the measurement from the same extraction as the solver (branch choice and iterative fit, Section 7.2). The measurement is interpolated to the simulated frequencies. For each quantity and frequency:</p>
+<div class="eq"><img src="img/f084_090.png" style="width:499pt"></div>
+<p>S is the simulation and D the mean of the measurements. u<sub>num</sub> is the run&#x27;s GCI, u<sub>D</sub> combines the instrument uncertainty with the spread of the repeat samples, and u<sub>input</sub> is your model/input estimate. The section draws simulation against measurement and the error E with the ±k·u<sub>val</sub> band, and gives RMS and maximum error, the |S<sub>11</sub>| dip shift and the share of frequencies inside the band: validated at 90 % or more, partly at 60-90 %. <i>Comparison CSV</i>, <i>Copy LaTeX table</i> and <i>Copy text summary</i> export the result for a report. A file saved by ShapeSpro itself (the run&#x27;s own <code>.s2p</code>) always validates against its own run; load the VNA&#x27;s file of the printed sample.</p>
+<figure><img src="img/f085_091.png" style="width:487pt"><figcaption>Validation against measurement inside the Results, with the badge, the files, the setup line and the results.</figcaption></figure>
+<h2>14.11 Comparing runs</h2>
+<p><i>Compare runs…</i> in the run bar opens the comparison. Tick 2-6 waveguide runs in the list (it can be filtered by name, tag or note; each run shows one- or two-port and its A). The view then gives:</p>
+<ul>
+<li><b>Key results</b>: thickness, A, R, T, best |S<sub>11</sub>| and its frequency, the |S<sub>11</sub>| ≤ −10 dB bandwidth, ε<sub>eff</sub> at the band centre, SE, problem size and time; ★ marks the best value of each column.</li>
+<li><b>Settings that differ</b>: only the settings that are not the same in all runs (shape, materials, thickness, guide, band, mesh, solver …).</li>
+<li><b>Overlaid results</b>: |S<sub>11</sub>|, |S<sub>21</sub>|, <span class="m">∠</span>S<sub>21</sub>, A, R, T, ε′, ε″, SE and RL, one colour per run, each labelled with its date and time (runs often share a name).</li>
+<li><b>Difference to a reference run</b>: each run minus the reference you choose, for the quantity you pick, on the reference&#x27;s frequencies.</li>
+</ul>
+<p><i>Back to one run</i>, or choosing a run in the sidebar, returns to the single-run results. Every chart has its CSV.</p>
+<figure><img src="img/f086_092.png" style="width:487pt"><figcaption>Compare runs: the key results of three gyroid runs with ★ on the best values.</figcaption></figure>
+<figure><img src="img/f086_093.png" style="width:487pt"><figcaption>Only the settings that differ: here the material.</figcaption></figure>
+<figure><img src="img/f086_094.png" style="width:487pt"><figcaption>Overlaid results, one colour per run.</figcaption></figure>
+<h2>14.12 Run report</h2>
+<p><i>Report .docx</i> and <i>Report PDF</i> next to <i>Open folder</i> build a report of the run in memory and download it (nothing is written into the run folder):</p>
+<ul>
+<li>the key results (sample, material, frequencies, setup, R, T, A, best |S<sub>11</sub>|, the −10 dB bandwidth, ε<sub>eff</sub> and μ<sub>eff</sub>, SE, RCS, problem size), and the run&#x27;s notes and tags;</li>
+<li>a <b>Methods</b> paragraph written from the run: solver and time convention, sample and material, guide or array, ports and air lines, element order, mesh and unknowns, material model, frequency sweep, the extraction of ε, the adaptive refinement with its mesh error bars, the mesh-convergence GCI, the health checks, the effective-medium verdict and the RCS method, with numbered <b>references</b>;</li>
+<li>the health-check table, the run&#x27;s figures with captions and all settings.</li>
+</ul>
+<p>The Word file is editable, so the Methods text can go into a paper or thesis after checking; the PDF has page numbers and the software version.</p>
+<h2>14.13 Training data for machine learning</h2>
+<p>To train a model that predicts the simulation results, every run folder holds its data as clean, labelled tables. Every column has a prefix that says what it is:</p>
+<table>
+<tr><th>Prefix</th><th>Meaning</th><th>Examples</th></tr>
+<tr><td><code>x_</code></td><td>an <b>input</b>: what is chosen before simulating</td><td>excitation, ports, backing, guide a and b, shape, placement, cells through the thickness, thickness, cell size, solid fraction, surface per volume, the solid&#x27;s ε′, ε″, μ′, μ″ and tan δ, side gaps, band; per frequency f, cell/λ and thickness/λ</td></tr>
+<tr><td><code>y_</code></td><td>a <b>result</b> to predict</td><td>band means of A, R, T; best |S<sub>11</sub>| and its frequency; the −10 dB bandwidth; ε<sub>eff</sub> and μ<sub>eff</sub> at the band centre; SE; RCS reduction; per frequency S<sub>11</sub> and S<sub>21</sub> (real, imaginary, dB), R, T, A, ε′, ε″, μ′, μ″, RL, SE</td></tr>
+<tr><td><code>q_</code></td><td>a <b>quality flag</b> to filter the data by</td><td>health verdict, passivity excess, reciprocity, effective-medium verdict and k·p, μ<sub>app</sub> deviation, Kramers-Kronig verdict, mesh-convergence GCI, mesh density, element order, material model, unknowns, solve time, watertight geometry</td></tr>
+</table>
+<ul>
+<li><code>training_run.csv</code>: one row per run, the inputs and the scalar results.</li>
+<li><code>training_spectra.csv</code>: one row per frequency (for an old plane-wave run one row per angle, polarization and frequency).</li>
+<li><code>training_card.json</code>: every column with its meaning and unit, the conventions and the software version.</li>
+</ul>
+<p><b>Conventions.</b> Time e<sup>+jωt</sup>; losses are positive (ε″ ≥ 0, μ″ ≥ 0); S-parameters are real and imaginary parts at the reference planes on the sample faces (waveguide: TE<sub>10</sub>-modal). The tables are built from the run&#x27;s own <code>results.json</code>, so the same columns come from old and new runs. For a solid slab of ε = 4 − 0.5j the training row gives ε<sub>eff</sub> = 4.005 − 0.4998j.</p>
+<p><b>Building a dataset.</b> Collect <code>training_run.csv</code> and <code>training_spectra.csv</code> of all runs (a batch is a quick way to make many), join them on <code>run_id</code>, and drop runs whose quality flags say so (for example <code>q_health = fail</code>, or a <code>q_validity</code> of <i>invalid</i> when the model learns ε<sub>eff</sub>). Split by geometry family or material, not at random, so that near-identical runs do not fall on both sides of the split.</p>
+<h2>14.14 Joining runs over adjacent bands</h2>
+<p>A long sweep can be split into shorter runs, one after another or on different days, and joined again: <b>Join runs</b> on the Results page combines 2-12 saved waveguide runs that cover neighbouring frequency ranges into one set of charts over the whole span, with one CSV and one Touchstone file. Splitting saves time per run and keeps a crash from losing the whole sweep; it does not lower the peak memory, because the mesh is sized at each run&#x27;s highest frequency.</p>
+<ul>
+<li><b>Order and overlaps.</b> The ticked runs are sorted by frequency. Where two runs overlap, you choose which one to use: the lower run, the upper run, or each up to the middle of the overlap (default). A run that nothing is left of is refused.</li>
+<li><b>Checks.</b> The runs must have the same number of ports. Different guides, samples, materials, thickness, placement, wall metal or mesh give a warning, since the joined curves then mix two set-ups. At every join ShapeSpro compares the two runs at the same frequency (in the overlap, or at a shared edge) and flags differences above 0.5 dB, 5° or 3 % of ε′.</li>
+<li><b>Output.</b> S-parameters, R, T, A and ε<sub>eff</sub> over the joined span, a table of the joins, and the joined CSV and <code>.s2p</code>.</li>
+</ul>
+<section class="partpage"><div class="kicker">Part D</div>
+<div class="part">Accuracy, support and reference</div>
+<div class="lead">How well the results can be trusted and where they stop being valid, what to do when something goes wrong, how the installer is built and released, and reference tables.</div></section>
+<h1>15. Accuracy, verification and limits</h1>
+<h2>15.1 How the solver is verified</h2>
+<p>Every piece of the solver is checked against an exact or independent solution. Representative checks (the full list is in the solver README and <code>audit\</code>):</p>
+<table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Lossy walls: empty WR-90 against the analytic TE<sub>10</sub> conductor attenuation; holder filled with an ε = 4 slab against the perturbation integral; bare plate in a unit cell at 0° and 45°</td><td>within 3 %; within 4 %; absorption within 3 × 10<sup>-5</sup> (Section 5.4)</td></tr>
+<tr><td>Lossy slab on bricks, prisms and voxel tetrahedra against the exact slab, also with the PML behind it</td><td>|ΔS| 0.0014-0.0061; bricks: fourth-order phase error (ratio 15.3 per halving)</td></tr>
+<tr><td>Off-centre post with the short automatic air lines (6 port modes) against 51.5 mm lines</td><td>|ΔS| 0.0033 (bricks), 0.0011 (voxel tetrahedra)</td></tr>
+<tr><td>Lossy dielectric slab in WR-90 against the exact layered (ABCD) solution</td><td>|ΔS| ≈ 10<sup>-3</sup> (order 2); 10<sup>-5</sup> (order 3)</td></tr>
+<tr><td>Empty guide power conservation, |S<sub>11</sub>|² + |S<sub>21</sub>|²</td><td>1 within 2 × 10<sup>-4</sup></td></tr>
+<tr><td>Cavity resonances against analytic TE/TM values</td><td>within 1 %</td></tr>
+<tr><td>NRW round trip (simulate a known slab, extract ε and μ)</td><td>ε within 0.16 %, μ within 0.32 % (magnetic slab)</td></tr>
+<tr><td>100 %-solid cell (exact answer: homogeneous slab)</td><td>ε within 0.19 %, |ΔS| 0.0016, RCS within 0.03 dB</td></tr>
+<tr><td>Short, offset short, resistive sheet, Salisbury screen null (−67 dB at f<sub>0</sub>)</td><td>|ΔS| ≤ 0.003</td></tr>
+<tr><td>Floquet slab (TE and TM, 0-60°), metal-backed magnetic slab, lossless grating</td><td>r, t equal to 4 decimals; R + T = 1 to 5 × 10<sup>-5</sup></td></tr>
+<tr><td>Metal-backed full-wave check of the gyroid (PLA and carbon PLA)</td><td>|ΔΓ| ≤ 0.003</td></tr>
+<tr><td>HFSS-style loss: slab with tan δ 0.05 and σ = 1.5 S/m</td><td>|ΔS| 0.0032; NRW recovers ε″(f) within 0.31 %</td></tr>
+<tr><td>Coating: 2 mm slab coated on both faces against transfer matrix</td><td>|ΔS| 0.008</td></tr>
+<tr><td>Re-meshing the same sample</td><td>|ΔS| ≈ 3 × 10<sup>-3</sup> (the noise floor); ε<sub>eff</sub> ≈ 0.2 %</td></tr>
+<tr><td>Adaptive refinement: error indicator on a slab in WR-90 at a/6, a/10, a/16</td><td>indicator 2.6, 1.5, 1.0 with true |ΔS| 0.20, 0.067, 0.023; the largest 10 % of indicators all lie in the slab</td></tr>
+<tr><td>Adaptive refinement: dielectric rod, against a mesh of 89,000 unknowns</td><td>error 0.126 at 5,300 unknowns (uniform: 0.461 at 4,300); 0.044 at 15,000 (uniform: 0.074 at 20,000); ΔS falls with the error</td></tr>
+<tr><td>Adaptive refinement: whole studies (waveguide slab; metal-backed slab in a unit cell, TE and TM, 0° and 45°)</td><td>converge in 2 passes; |ΔS| 0.0075 and |ΔR| 0.0022 from the exact solutions</td></tr>
+<tr><td>Default settings (1.9): 4 mm slabs ε = 2.1, 6 − 1.5j and 12 − 0.5j in WR-90 against the exact solution</td><td>2 passes, 23-172 s; true |ΔS| ≤ 1.3 × 10<sup>-4</sup>, inside the mesh error bars (5 × 10<sup>-4</sup> to 4.5 × 10<sup>-3</sup>); ε<sub>eff</sub> of the lossy slab within 0.0008 (bar 0.034)</td></tr>
+<tr><td>Conforming periodic cell: lossy spheres (ε = 6 − 2j) on metal in a unit cell, 4-10 elements per cell</td><td>R 0.820 / 0.824 / 0.826 / 0.826 (sub-cell averaging 0.758 / 0.799 / 0.814 / 0.817)</td></tr>
+<tr><td>PML behind the sample: port 2 driven</td><td>an asymmetric two-layer stack: S<sub>22</sub> and S<sub>12</sub> within 0.01 of the exact reversed stack (they were copies of S<sub>11</sub> and S<sub>21</sub>); reciprocity and passivity checked on solved data</td></tr>
+<tr><td>GPU choice with a stand-in engine: faster and accurate GPU, slower GPU, inaccurate GPU, creation failure, failure mid-sweep, symmetric and unsymmetric matrices, detection of a Quadro P1000</td><td>11 tests pass; a unit-cell study through the GPU path equals the CPU result to 10<sup>-13</sup></td></tr>
+<tr><td>Conductive material (σ = 2 S/m) in a unit cell: 3-D views</td><td>the absorbed power and fields are evaluated at each frequency; the views are written and sum to the absorbed power of the run</td></tr>
+<tr><td>Shapes batch end to end (1.19: one file at a time with the batch&#x27;s own settings; file 2 starts only when file 1 is finished): a clean gyroid, the same gyroid with holes, an unreadable file, a file in metres, a 400 MB upload, two names differing in case</td><td>clean file simulated; holed file repaired into the batch folder and simulated; unreadable and wrong-unit files stopped with a reason; oversized upload refused before it is read; case clash refused; deleting the batch removes its uploads and keeps the runs</td></tr>
+<tr><td>Reflection loss: graded gyroid layer, PLA with σ = 5 S/m, unit cell on metal, 101 frequencies</td><td>5 mm: RL<sub>min</sub> −13.5 dB at 12.40 GHz (−10 dB over 10.8-12.4 GHz); 7.5 mm: RL<sub>min</sub> −21.3 dB at 9.96 GHz and RL ≤ −10 dB over the whole 8.2-12.4 GHz band</td></tr>
+<tr><td>NRW branch choice: 9 mm slab of ε = 10 in WR-90 (FEM and exact S-parameters)</td><td>plain NRW (n = 0) error 9.6 in ε′; automatic branch (n = 1) gives ε′ 9.999-10.000; a 30 mm low-loss sample also recovered exactly</td></tr>
+<tr><td>Iterative ε fit against exact S-parameters, with and without added noise</td><td>error 5 × 10<sup>-15</sup> without noise; with noise about half the NRW error; magnetic samples unchanged</td></tr>
+<tr><td>Air-gap correction: ε = 6 slab with 0.1 mm gaps at the y walls (FEM)</td><td>apparent ε′ 5.53-5.55, corrected 5.96-6.01 (series formula alone: 6.10)</td></tr>
+<tr><td>Health checks on 50 stored runs</td><td>all pass; energy balance on 30 runs, worst 0.0017; reciprocity on 38 runs, worst 1.7 × 10<sup>-6</sup></td></tr><tr><td>Air-gap model against the solver (ε = 6 − 0.3j slab, 0.1 mm at each y wall)</td><td>forward model = FEM within 1.5 %; correction of the FEM ε<sub>eff</sub> returns the material within 1.5 %; forward and inverse undo each other to 10<sup>-14</sup> for ε from 2.7 − 0.03j to 30 − 2j and 10 − 10j, gaps 50-200 µm</td></tr>
+<tr><td>CPU threads (226k-unknown WR-90 factorization, Core Ultra 5 125H)</td><td>14 physical cores 6.7 s; 6 threads 7.8-8.0 s; 18 (hyper-threads) 7.2 s; the same solution (residual about 10<sup>-12</sup>)</td></tr>
+<tr><td>Training data (solid slab, ε = 4 − 0.5j, WR-90)</td><td>the training row gives ε<sub>eff</sub> = 4.005 − 0.4998j; old and new runs give the same columns</td></tr>
+<tr><td>Mirror symmetry: Schwarz P 4 × 2 sample in WR-90, whole guide, both halves and the quarter</td><td>|ΔS| ≤ 0.0006 on the same mesh density; order 2: quarter against whole 2 × 10<sup>-5</sup></td></tr>
+<tr><td>Infinite-array model against the whole guide: mirror-symmetric block cell that tiles the guide</td><td>|ΔS| 4.9 × 10<sup>-5</sup> to 3.7 × 10<sup>-4</sup></td></tr>
+<tr><td>Two-port absorption map against the run</td><td>at the sample&#x27;s own thickness the slab model gives back the run&#x27;s 1 − |S<sub>11</sub>|² − |S<sub>21</sub>|²</td></tr></table>
+<p>Differences smaller than the noise floor should be treated as &quot;the same result&quot;. The installed program also passes the API smoke test (a lattice study and a layered-stack study end to end). The GPU rows use a stand-in for cuDSS: the library itself has to be tested on a PC with an NVIDIA GPU (Section 11.7).</p>
+<h2>15.2 Reference result: the nTop sheet gyroid</h2>
+<p>For the bundled gyroid (2.465 mm cell, 29.8 % solid, two cells thick) the following results were obtained; they make a useful sanity check of an installation.</p>
+<table>
+<tr><th>Quantity</th><th>Value</th></tr>
+<tr><td>ε<sub>eff</sub>, PLA (2.7 − 0.03j), conforming cell</td><td>1.419 − 0.0067j (design law: 1.423)</td></tr>
+<tr><td>ε<sub>eff</sub>, carbon-loaded PLA (8 − 4j), conforming cell</td><td>2.538 − 0.819j (design law: 2.561)</td></tr>
+<tr><td>ε<sub>eff</sub> against thickness (1, 2, 4 cells)</td><td>1.426, 1.427, 1.428 (at the Hashin-Shtrikman upper bound)</td></tr>
+<tr><td>Carbon-PLA run, WR-90, 8.2-12.4 GHz (about 426,000 unknowns)</td><td>R 0.137, T 0.699, A 0.164 (band means); ε<sub>eff</sub> at 10.3 GHz 1.766 − j0.177; GCI 3.7 %</td></tr>
+</table>
+<h2>15.3 Which material model to trust</h2>
+<p>Sub-cell averaging converges to the exact answer from above and is geometry dependent: within about ±2-3 % for sheet TPMS, but up to 13 % high in ε′ for compact lossy inclusions on a coarse mesh (a lattice of lossy spheres, ε = 8 − 4j, 26 % fill: reference 1.752 − 0.143j, order 1 at 4/6/8 elements per cell 1.986/1.893/1.852). <b>For final lattice numbers use the conforming model with order 2 or 3.</b> The convergence study quantifies the remaining error for your own case.</p>
+<h2>15.4 Limits</h2>
+<ul>
+<li>Physical-optics RCS is reliable near normal incidence and to about ±40°.</li>
+<li>The lattice cell must be much smaller than the wavelength for the homogenized steps (RCS, RL map, the RL at other thicknesses); the validity card flags k·p above 1 rad.</li>
+<li>Features of a whole object smaller than an element are homogenized (sub-cell averaging): fine for sub-wavelength detail, but use Fine for resonant parts.</li>
+<li>Parts are stacked along the wave direction; bodies within a part share its frame (place side-by-side features as bodies of one part).</li>
+<li>The ports must be in air-filled guide.</li>
+<li>Above about 300,000 unknowns (Fine mesh, thick samples) you need more free RAM; the Mesh step warns you.</li>
+<li>Surface coatings are not available with sub-cell averaging.</li>
+<li>The geometry check does not certify CAD validity, wall thickness, near gaps or shell nesting; a clean result is not a proof of a valid solid.</li>
+<li>Adaptive refinement: ΔS is a change between meshes, not the error, and carries remeshing noise of a few 10<sup>-3</sup>; the mesh error bars built from it are conservative and cover the discretization error only; it is no faster than a fine uniform mesh when the error is mostly wave phase error along a long air line (Section 11.6).</li>
+<li>Reflection loss of a waveguide run at other thicknesses is a transmission-line model of the effective medium, not a new simulation: it assumes ε<sub>eff</sub> does not change with thickness, which holds for several unit cells but not for one. Run the thickness you care about (one-port, metal-backed) to confirm it.</li>
+<li>The air-gap correction assumes equal gaps on both sides, a non-magnetic sample and the TE<sub>10</sub> mode; where its equation has no solution (gaps too large for the measured β) the corrected curve is left out.</li>
+<li>The health checks test physics a correct solution must obey; passing them is necessary, not sufficient: a mesh can conserve power and still be too coarse. The convergence study measures the error itself.</li>
+<li>The time-domain view is band-limited: its range is 1/Δf and its resolution about 1/bandwidth; the gated spectrum is less reliable near the band edges.</li>
+<li>The absorption, impedance and delta-function maps are, like the RL map, models of the effective medium at other thicknesses, not new simulations; the delta function describes the first (quarter-wave) match only.</li>
+<li>The infinite-array model is exact only for a mirror-symmetric cell that tiles the guide; for other cells it is an approximation of the whole sample (Section 11.1).</li>
+<li>The polar RCS is physical optics of a finite plate: it ignores edge diffraction and is not reliable near grazing; it is a figure of merit, not a prediction of a real target.</li>
+<li>GPU: only the sparse solve can use it, a card with a low double-precision rate (Quadro P1000, GeForce, RTX) is usually not faster than a multi-core CPU, and cuDSS has not been run by the developers (Section 11.7).</li>
+</ul>
+<h1>16. Troubleshooting and questions</h1>
+<table>
+<tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>Windows says &quot;protected your PC&quot;</td><td>The installer is unsigned. Choose <i>More info</i>, then <i>Run anyway</i>.</td></tr>
+<tr><td>First start takes 10-30 seconds</td><td>Windows is scanning the newly installed files. Later starts are quick.</td></tr>
+<tr><td>The window is blank or does not open</td><td>The WebView2 runtime may be missing; install it from Microsoft. Otherwise ShapeSpro falls back to an Edge app window. Check <code>%LOCALAPPDATA%\ShapeSpro\logs\server.log</code>.</td></tr>
+<tr><td>&quot;The shape changed in another window; reload ShapeSpro&quot; (HTTP 409)</td><td>Two windows (or a script and a window) are using the same server and one changed the loaded shape. Press <i>Refresh</i>, or close the other window.</td></tr>
+<tr><td>The run is refused for memory</td><td>The estimate in step 4 exceeds 2× the RAM. Turn on <i>Fit to this PC</i>, use sub-cell averaging for objects with thin gaps (the conforming cut needs small elements there) or the conforming model for lattices, one cell thick, a lower element order or a coarser density, and close other programs. The log lists changes that would fit.</td></tr>
+<tr><td>Steps 2-7 are locked</td><td>The geometry check needs review. Use <i>Repair mesh</i>, or <i>Continue anyway</i> to accept the findings, or load a corrected file.</td></tr>
+<tr><td>A material is rejected as not passive</td><td>ε″ or μ″ is negative. Enter loss as a positive ε″ (the sign convention is handled for you).</td></tr>
+<tr><td>The refit panel says PySR is missing</td><td>PySR is optional and not part of the installer; the saved design law works without it.</td></tr>
+<tr><td>Results differ slightly after re-running</td><td>Re-meshing noise (about 3 × 10<sup>-3</sup> in |S|); changes below this are not significant.</td></tr>
+<tr><td>Where are my runs?</td><td>Installed: <code>Documents\ShapeSpro\projects</code>. From source: <code>projects</code> in the ShapeSpro folder. They are ordinary folders; copy one to move it between installs.</td></tr>
+<tr><td>A second copy opens instead of starting</td><td>That is intended: ShapeSpro opens a new window on the already running server.</td></tr>
+<tr><td>Adaptive refinement says <i>Not converged</i></td><td>Read the reason on the card. <i>Reached the maximum passes</i>: raise <i>Max passes</i>, relax the ΔS target, or start from a finer density. <i>Mesh stopped changing</i>: the mesher is at its smallest element; the result is on that mesh. <i>Would not fit the memory</i>: use a coarser density, a thinner sample or a smaller target problem. A target below about 0.003 is within the remeshing noise.</td></tr>
+<tr><td>ΔS is below the target but the result still changes when I refine by hand</td><td>ΔS is the change between two passes, not the error; the error left is typically a few times the last ΔS. Use a smaller target if you need it.</td></tr>
+<tr><td>Step 4 says &quot;No NVIDIA GPU&quot; (it may name an Intel or AMD GPU)</td><td>That is normal on a PC without an NVIDIA card: the GPU solver needs CUDA, so everything runs on the CPU, the fastest choice there (Section 11.7). If you do have one, check that <code>nvidia-smi</code> works in a terminal (install or update the NVIDIA driver), then press <i>Check again</i>. A laptop may use the integrated graphics for programs that are not told to use the NVIDIA card; <code>nvidia-smi</code> still lists the card.</td></tr>
+<tr><td>&quot;GPU solver library (nvmath-python) is not installed&quot;</td><td>Install it as in Section 11.7 (for the installed program into <code>%LOCALAPPDATA%\ShapeSpro\gpu</code>, with Python 3.14), then press <i>Check again</i>. The program works without it.</td></tr>
+<tr><td>The GPU test says the GPU is not faster than the CPU</td><td>Expected for cards with a low double-precision rate (Quadro P1000, GeForce, RTX). <i>Auto</i> then uses the CPU, so nothing is lost; do not force <i>GPU</i>.</td></tr>
+<tr><td>A batch file stops with &quot;unit guessed&quot;</td><td>The file has no unit and its size fits more than one unit. Set the unit of the files in the batch form (mm, cm, m or inch) and start the batch again; ShapeSpro never simulates a guessed unit.</td></tr>
+<tr><td>&quot;Publication figure&quot; says the view is not visible</td><td>The figure is drawn from the 3-D view on screen. Bring the ShapeSpro window to the front, scroll the 3-D view into sight and press the button again.</td></tr>
+<tr><td>A shapes batch takes long per file</td><td>The batch uses its own simulation settings (Section 14.9). Thin-walled lattices with the conforming model, order 2 and adaptive refinement take minutes per file; for a first pass use Coarse, order 1, sub-cell averaging, and turn the field maps and the metal-backed check off. The status line shows what the solver is doing (for example <i>Cell homogenization: meshing</i>).</td></tr>
+<tr><td>An old project or plane-wave run</td><td>Projects saved with the plane-wave excitation or NGSolve run as waveguide studies with the built-in solver; saved plane-wave runs still open.</td></tr>
+<tr><td>The RL curve has no deep valley</td><td>The layer does not match at any frequency of the band. The RL table and Section 7.4 show where a quarter-wave valley would fall; change the thickness (more cells) or the loss (σ, filler) until the Smith-chart curve passes through the matched circle.</td></tr>
+<tr><td>The log says &quot;the GPU solver failed … the rest of the study runs on the CPU&quot;</td><td>The GPU ran out of memory, a driver error occurred or its answer was inaccurate. The study finished on the CPU and its results are valid. A smaller mesh may fit in the GPU&#x27;s memory; the reason is also in the spreadsheet row <i>sparse solver hardware</i>.</td></tr></table>
+<h1>17. Building and releasing the installer</h1>
+<p>This section is for developers who want to rebuild ShapeSpro or publish it as open-source software. The manual itself is built from <code>docs\manual_src\content.html</code> with <code>python docs\manual_src\build.py</code> (headless Edge and PyMuPDF).</p>
+<h2>17.1 Repository layout</h2>
+<pre>ShapeSpro/
+  ShapeSpro.py, ShapeSpro.bat      launchers
+  shapespro/                       server, run manager, shape and material tools, version.py
+  fem_em_solver/femsolver/         the FEM solver package (adaptive.py: adaptive refinement;
+                                   gpu.py: GPU solver)
+  gyroid_tpms.py                   TPMS surfaces
+  web/                             interface (index.html, app.js, charts.js, viewer.js,
+                                   batch.js, vendor/three, fonts, assets)
+  data/  examples/  tests/  audit/ shipped data, example, tests, verification reports
+  packaging/                       ShapeSpro.spec, ShapeSpro.iss, build.ps1
+  .github/workflows/release.yml    automatic release build
+  LICENSE  THIRD_PARTY_LICENSES.md  CITATION.cff  CONTRIBUTING.md  requirements.txt  pyproject.toml</pre>
+<h2>17.2 Building</h2>
+<ol>
+<li>Install Python 3.14 (or 3.10+), then <code>pip install -r requirements.txt pyinstaller</code>, and install Inno Setup 6.</li>
+<li>Run <code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1</code>.</li>
+<li>PyInstaller (<code>packaging\ShapeSpro.spec</code>) bundles Python, the code, all libraries and their DLLs (including gmsh&#x27;s DLL and the Intel MKL runtime) into <code>build\dist\ShapeSpro</code> (about 1.1 GB). PySR and the CUDA libraries (<code>nvmath</code>, <code>cupy</code>) are excluded on purpose, as are the solver&#x27;s test-only modules, so the installer has no CUDA dependency; the GPU libraries are an optional add-on (Section 11.7).</li>
+<li>Inno Setup (<code>packaging\ShapeSpro.iss</code>) compresses that folder into <code>build\installer\ShapeSpro-Setup-&lt;version&gt;.exe</code> (about 256 MB), per-user, with a Start-menu entry, an optional desktop icon, an optional <code>.stl</code> &quot;Open with&quot; entry and an uninstaller that keeps your data. An upgrade replaces the program files completely, so files of older versions do not stay behind.</li>
+</ol>
+<p>The version number lives in <code>shapespro\version.py</code> (and <code>packaging\ShapeSpro.iss</code>). The installed program finds its data through <code>shapespro\paths.py</code>: read-only files next to the program, user files in <code>Documents\ShapeSpro</code> and <code>%LOCALAPPDATA%\ShapeSpro</code>.</p>
+<h2>17.3 Licence and third-party software</h2>
+<p>ShapeSpro is released under the <b>GNU General Public License v3 or later</b> (file <code>LICENSE</code>). The reason is that <b>gmsh is GPL</b> and is bundled in the installer, so the distributed program must be GPL-compatible. Bundled components and their licences (full list in <code>THIRD_PARTY_LICENSES.md</code>): NumPy, SciPy, pandas, SymPy, VTK, PyPardiso (BSD); Matplotlib (PSF-style); trimesh, openpyxl, three.js (MIT); Intel MKL (Intel Simplified Software License, redistribution allowed); pywebview and its helpers (BSD/MIT); the Inter and JetBrains Mono fonts (SIL OFL); Python (PSF) and the PyInstaller bootloader (GPL with exception). PySR and Julia are optional and not bundled.</p>
+<h2>17.4 Publishing as open source</h2>
+<ol>
+<li>Fill in the placeholders: the author name, ORCID and GitHub account in <code>CITATION.cff</code>, <code>README.md</code> and <code>CONTRIBUTING.md</code>.</li>
+<li>Commit, create a GitHub repository and push. The repository includes <code>.gitignore</code> rules that keep your runs, uploads and logs out.</li>
+<li>Push a tag such as <code>v{VERSION}</code>. The workflow <code>.github/workflows/release.yml</code> runs the tests, builds the installer on a Windows runner and attaches it to a GitHub Release. (The workflow has not yet been run on GitHub.)</li>
+<li>Connect the repository to Zenodo so each release receives a DOI for citation.</li>
+<li>Optionally sign the installer (SignPath is free for open-source projects; Azure Trusted Signing is a paid option) to remove the SmartScreen warning.</li>
+</ol>
+<h1>18. Appendices</h1>
+<h2>A. Glossary</h2>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>A, R, T</td><td>Absorbance, reflectance, transmittance (power): A = 1 − R − T.</td></tr>
+<tr><td>Conforming mesh</td><td>A mesh whose element faces follow the material surface exactly.</td></tr>
+<tr><td>cuDSS</td><td>NVIDIA&#x27;s GPU sparse direct solver library, used through <code>nvmath-python</code> for the optional GPU solve.</td></tr>
+<tr><td>DOF</td><td>Degree of freedom: an unknown of the linear system (here a tangential field component on an edge).</td></tr>
+<tr><td>ΔS</td><td>The largest change of any S-parameter between two adaptive passes; the loop&#x27;s stopping criterion.</td></tr>
+<tr><td>ε<sub>eff</sub>, μ<sub>eff</sub></td><td>Effective permittivity and permeability of a sample treated as homogeneous.</td></tr>
+<tr><td>FEM</td><td>Finite element method.</td></tr>
+<tr><td>FP64</td><td>Double-precision floating point; its rate on a GPU decides whether the sparse solve is faster there than on the CPU.</td></tr>
+<tr><td>Floquet port</td><td>A port carrying plane-wave (Floquet) harmonics on a periodic array.</td></tr>
+<tr><td>|Δ| (delta function)</td><td>A measure of how well a metal-backed layer both matches and attenuates; ≤ 0.2 good, ≤ 0.4 acceptable.</td></tr>
+<tr><td>GCI</td><td>Grid convergence index (Roache), an error band from a three-mesh study.</td></tr>
+<tr><td>Hashin-Shtrikman bounds</td><td>The tightest bounds on the effective permittivity of an isotropic two-phase composite.</td></tr>
+<tr><td>Kramers-Kronig</td><td>Relations between the real and imaginary parts of a causal response.</td></tr>
+<tr><td>NRW</td><td>Nicolson-Ross-Weir inversion of S-parameters to ε and μ.</td></tr>
+<tr><td>Residual estimator</td><td>An error indicator computed from how badly the computed field satisfies the wave equation inside each element and across its faces; it drives adaptive refinement.</td></tr>
+<tr><td>PARDISO</td><td>Intel MKL&#x27;s parallel sparse direct solver.</td></tr>
+<tr><td>PEC, PMC</td><td>Perfect electric and perfect magnetic conductor (a magnetic wall is a symmetry plane).</td></tr>
+<tr><td>RCS</td><td>Radar cross section.</td></tr>
+<tr><td>SE</td><td>Shielding effectiveness, −10 log<sub>10</sub> T.</td></tr>
+<tr><td>TE<sub>10</sub></td><td>The lowest-order rectangular waveguide mode.</td></tr>
+<tr><td>TPMS</td><td>Triply periodic minimal surface (gyroid, Schwarz P and D, …).</td></tr>
+<tr><td>WR-90</td><td>The standard X-band rectangular waveguide, 22.86 × 10.16 mm.</td></tr>
+</table>
+<h2>B. Default settings</h2>
+<table>
+<tr><th>Setting</th><th>Default</th></tr>
+<tr><td>Material</td><td>PLA, ε = 2.7 − j0.03</td></tr>
+<tr><td>Guide and band</td><td>WR-90, 8.2-12.4 GHz, 22 points</td></tr>
+<tr><td>Thickness (periodic)</td><td>2 unit cells</td></tr>
+<tr><td>Air lines</td><td>Auto (40 dB decay of the first mode the port modes do not absorb exactly; 39 mm in WR-90 on gmsh tetrahedra, 14.5 mm on grids)</td></tr>
+<tr><td>Mesh type</td><td>Tetrahedra · gmsh</td></tr>
+<tr><td>Behind the sample (port 2)</td><td>Wave port; PML thickness Auto, design reflection 10<sup>-3</sup></td></tr>
+<tr><td>Wall metal</td><td>Perfect conductor (lossless); roughness 0</td></tr>
+<tr><td>Material model</td><td>Conforming (objects cut along the surface; waveguide lattices homogenized from a conforming cell; infinite-array cells cut periodically)</td></tr>
+<tr><td>Element order / density</td><td>2 / Medium (6 elements per cell); curved elements on object surfaces; air elements 1 mm or λ/24</td></tr>
+<tr><td>Port modes</td><td>6</td></tr>
+<tr><td>CPU cores</td><td>all physical cores (Optimise for this PC)</td></tr>
+<tr><td>Optimise for this PC</td><td>on</td></tr>
+<tr><td>Voxels per cell</td><td>160</td></tr>
+<tr><td>RCS plate / angle range / points</td><td>180 × 180 mm / 60° / 481</td></tr>
+<tr><td>Metal-backed check</td><td>on, 101 output points</td></tr>
+<tr><td>Sample model / symmetry</td><td>Whole sample in the guide / Auto (¼ or ½ if symmetric)</td></tr>
+<tr><td>Fast sweep tolerance</td><td>|ΔS| &lt; 5 × 10<sup>-4</sup></td></tr>
+<tr><td>Adaptive refinement</td><td>on, with mesh error bars: ΔS target 0.01, 8 passes at most, 30 % of the elements refined per pass, solved at band start, centre and end, first mesh twice as coarse as the chosen density</td></tr>
+<tr><td>Compute device</td><td>Auto (the GPU only if it is faster and as accurate; at least 40,000 unknowns; GPU at least 1.25× faster)</td></tr>
+<tr><td>Local server address</td><td>127.0.0.1:8765 (the next free port if taken)</td></tr>
+</table>
+<h2>C. References</h2>
+<ol class="refs">
+<li>J.-M. Jin, <i>The Finite Element Method in Electromagnetics</i>, 3rd ed., Wiley, 2014.</li>
+<li>J. C. Nédélec, &quot;Mixed finite elements in R³,&quot; <i>Numerische Mathematik</i> 35, 315-341 (1980).</li>
+<li>A. M. Nicolson and G. F. Ross, &quot;Measurement of the intrinsic properties of materials by time-domain techniques,&quot; <i>IEEE Trans. Instrum. Meas.</i> 19, 377-382 (1970); W. B. Weir, <i>Proc. IEEE</i> 62, 33-36 (1974).</li>
+<li>Z. Hashin and S. Shtrikman, &quot;A variational approach to the theory of the effective magnetic permeability of multiphase materials,&quot; <i>J. Appl. Phys.</i> 33, 3125 (1962).</li>
+<li>A. Farjadpour et al., &quot;Improving accuracy by subpixel smoothing in the finite-difference time domain,&quot; <i>Opt. Lett.</i> 31, 2972 (2006).</li>
+<li>P. J. Roache, &quot;Perspective: a method for uniform reporting of grid refinement studies,&quot; <i>J. Fluids Eng.</i> 116, 405 (1994).</li>
+<li>Y. Nakatsukasa, O. Sète and L. N. Trefethen, &quot;The AAA algorithm for rational approximation,&quot; <i>SIAM J. Sci. Comput.</i> 40, A1494 (2018).</li>
+<li>M. Cranmer, &quot;Interpretable machine learning for science with PySR and SymbolicRegression.jl,&quot; arXiv:2305.01582 (2023).</li>
+<li>J. A. Hejase, P. R. Paladhi and P. Chahal, &quot;Terahertz characterization of dielectric substrates for component design and nondestructive evaluation of packages,&quot; <i>IEEE Trans. Compon. Packag. Manuf. Technol.</i> 1(11), 1685-1694 (2011).</li>
+<li>R. Beck, R. Hiptmair, R. H. W. Hoppe and B. Wohlmuth, &quot;Residual based a posteriori error estimators for eddy current computation,&quot; <i>M2AN</i> 34, 159-182 (2000).</li>
+<li>P. Monk, <i>Finite Element Methods for Maxwell&#x27;s Equations</i>, Oxford University Press, 2003.</li>
+<li>NVIDIA, <i>cuDSS documentation</i> and <i>nvmath-python documentation</i>, docs.nvidia.com/cuda/cudss and docs.nvidia.com/cuda/nvmath-python.</li>
+<li>C. Geuzaine and J.-F. Remacle, &quot;Gmsh: a 3-D finite element mesh generator with built-in pre- and post-processing facilities,&quot; <i>Int. J. Numer. Meth. Eng.</i> 79, 1309 (2009).</li>
+<li>ASME V&amp;V 20-2009 (R2021), <i>Standard for Verification and Validation in Computational Fluid Dynamics and Heat Transfer</i>, American Society of Mechanical Engineers (the validation method of Section 14.10).</li>
+<li>Z. Ma et al., the delta-function method for the impedance match and attenuation of microwave absorbers, <i>J. Mater. Chem. A</i> (2013) (Section 7.4).</li>
+</ol>
+<p>ShapeSpro version {VERSION}. Licence: GNU GPL v3 or later. This document describes the software as installed and tested on Windows 11.</p>

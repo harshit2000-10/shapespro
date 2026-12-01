@@ -1,0 +1,16 @@
+# ShapeSpro runtime dependencies, pinned to the versions it was tested with.
+# Install: pip install -r requirements.txt
+numpy==2.5.1
+scipy==1.17.1
+matplotlib==3.10.9
+pypardiso==0.4.7
+gmsh==4.15.2
+trimesh==4.12.2
+vtk==9.6.2
+openpyxl==3.1.5
+sympy==1.14.0
+pandas==3.0.3
+# Native app window (Edge app mode, then the default browser, are used when it is absent):
+pywebview==6.2.1
+# Optional extra: pysr (refit the TPMS design law)
+# optional GPU solver (NVIDIA; see README, section GPU):  pip install "nvmath-python[cu12]"

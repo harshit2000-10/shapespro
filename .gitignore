@@ -1,0 +1,29 @@
+# build output
+build/
+dist/
+*.spec.bak
+build_pyi.log
+__pycache__/
+*.pyc
+# the user's own data and machine-specific files
+projects/
+uploads/
+logs/
+instance.json
+ShapeSpro.lnk
+data/law_user_rows.json
+data/law_refit/
+data/law_history/
+data/materials/user_materials.json
+fem_em_solver/results/
+# local-only, not published
+window/
+graphify-out/
+paper/
+design/
+build_*.log
+*.zip
+docs/manual_src/*_backup.pdf
+validation/*.log
+.claude/
+.github/workflows/

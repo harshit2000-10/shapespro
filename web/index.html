@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShapeSpro — Lattice EM Simulation Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/logo-small.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    { "imports": {
+        "three": "/static/vendor/three/build/three.module.js",
+        "three/addons/": "/static/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8Z M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12c4-16 6 16 10 0s6 16 10 0"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 3v17h17M7 15l4-6 4 3 6-7"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></symbol>
+</defs></svg>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <img src="/static/assets/logo.svg" alt="">
+      <div class="bname"><div class="wordmark"><span>Shape</span><span class="b2">Spro</span></div><small>Lattice EM Studio</small></div>
+    </div>
+    <span class="hdiv" aria-hidden="true"></span>
+    <div class="proj" id="projName" title="Project">New study</div>
+    <nav class="crumb" id="crumb" aria-label="Location"></nav>
+    <div class="top-right">
+      <div class="pill ready" id="pill" role="status" aria-live="polite"></div>
+      <button type="button" class="btn btn-stop" id="btnStop" hidden title="Stop the running simulation now">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+        Stop simulation
+      </button>
+      <button type="button" class="hbtn" id="btnRefresh" title="Refresh ShapeSpro: reload every file and the server state (hard refresh). Your project, settings and a running simulation are kept.">
+        <svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span>
+      </button>
+      <button type="button" class="hbtn" id="btnAbout" title="About ShapeSpro">
+        <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span>About</span>
+      </button>
+    </div>
+  </header>
+
+  <aside class="side" aria-label="Study">
+    <div class="side-h"><h2 class="cap" id="wf-h">Study workflow</h2><span class="count" id="doneCount">0 / 7</span>
+      <button type="button" class="side-x" id="sideCollapse" title="Collapse the sidebar" aria-label="Collapse the sidebar"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></button></div>
+    <nav aria-labelledby="wf-h"><ol class="steps" id="steps"></ol></nav>
+    <div class="side-sec">
+      <div class="side-h"><h2 class="cap">Project</h2></div>
+      <button type="button" class="side-link" id="slRuns"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><span>Saved runs</span><span class="count" id="runCount">0</span></button>
+      <button type="button" class="side-link" id="slNew"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg><span>New geometry</span><span class="plus">+</span></button>
+    </div>
+    <div class="side-bottom">
+      <div class="health" id="health"><span class="status-dot"></span><span>Solver ready<small>Local FEM workspace</small></span></div>
+      <button type="button" class="side-link" id="slAbout"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span>About &amp; documentation</span><span class="plus">↗</span></button>
+      <div class="version"><span>ShapeSpro</span><span id="verTxt">v1.1</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="tabs-bar"><div class="tabs" role="tablist" aria-label="Workspace" id="tabs"></div>
+      <span class="ws" id="wsState"><span class="status-dot"></span>Local workspace</span></div>
+    <div class="pane" id="pane-model">
+      <div class="model-layout">
+        <div class="vp-card">
+          <div class="vp" id="vp">
+            <div class="vp-empty" id="vpEmpty">
+              <img src="/static/assets/logo.svg" alt="">
+              <div style="display:flex;flex-direction:column;gap:6px;align-items:center">
+                <div class="eyebrow">Geometry workspace</div>
+                <h2>Start with a geometry</h2>
+                <p>Load any 3D shape (a lattice unit cell from nTop, a whole sample, or a CAD part), or create a TPMS cell or a primitive from the built-in library.</p>
+              </div>
+              <button type="button" class="vp-drop" id="vpDrop">
+                <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4h16v-4" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <b>Drop your 3D file here</b>
+                <small>STL · OBJ · PLY · 3MF · GLB · STEP · IGES · unit cell or whole object</small>
+              </button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+                <button type="button" class="btn btn-pri" id="vpBrowse" style="height:36px;padding:0 16px">Choose file…</button>
+                <button type="button" class="btn btn-sec" id="vpLib" style="height:36px;padding:0 16px">Browse shape library →</button>
+              </div>
+              <div class="tip" id="vpTip">Tip: try the sample cell <button type="button" class="linkbtn" id="vpSample">n top gyroid_30k.stl</button></div>
+            </div>
+            <div class="vp-tools glass" id="vpTools" role="toolbar" aria-label="View" hidden>
+              <div class="vp-modes" role="radiogroup" aria-label="View mode">
+                <button type="button" role="radio" data-vmode="cell">Unit cell</button>
+                <button type="button" role="radio" data-vmode="guide">Sample in waveguide</button>
+              </div>
+              <span class="vsep" aria-hidden="true"></span>
+              <button type="button" class="vp-tool" id="vpWire" aria-pressed="false">
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7zM2.5 4.7L8 7.9l5.5-3.2M8 7.9v6.6M5.2 3.1l5.6 9.8M10.8 3.1L5.2 12.9" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+                Wireframe</button>
+              <button type="button" class="vp-tool" id="vpFit">
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Fit view</button>
+              <button type="button" class="vp-tool" id="vpSnap">
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5h3l1.5-2h4l1.5 2h3v8.5h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+                Snapshot</button>
+            </div>
+            <div class="vp-info glass" id="vpInfo" hidden></div>
+            <div class="vp-legend" id="vpLegend" hidden></div>
+            <div class="vp-hint" id="vpHint" hidden></div>
+            <div class="vp-snap glass" id="vpSnapMsg" role="status" hidden></div>
+          </div>
+        </div>
+        <section class="inspector" aria-labelledby="det-h">
+          <div class="insp-h"><div class="eyebrow" id="stepOf">Step 1 of 7</div><h2 id="det-h">Geometry</h2></div>
+          <div class="det-body" id="details"></div>
+          <div class="det-foot" id="detFoot"></div>
+        </section>
+      </div>
+    </div>
+    <div class="pane" id="pane-results" hidden><div class="scroll"><div class="results" id="results"></div></div></div>
+    <div class="pane" id="pane-batch" hidden><div class="scroll"><div class="results" id="batch"></div></div></div>
+
+    <section class="console" id="console" aria-labelledby="msg-h">
+      <div class="con-bar">
+        <button type="button" class="con-toggle" id="conToggle" aria-expanded="true" aria-controls="logBox">
+          <span class="chev" aria-hidden="true">⌃</span><span id="msg-h">Messages</span><b id="nMsg">0</b>
+          <span class="dim">Warnings</span><b id="nWarn">0</b><span class="dim">Errors</span><b id="nErr">0</b></button>
+        <div class="track" role="progressbar" aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100" id="conTrack"><div id="conFill" style="width:0%"></div></div>
+        <div class="stage" id="conStage">Idle</div>
+        <button type="button" class="btn-icon" id="clearLog" aria-label="Clear log" title="Clear log">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="#64748B" stroke-width="1.3"/><path d="M3.8 12.2l8.4-8.4" stroke="#64748B" stroke-width="1.3"/></svg>
+        </button>
+      </div>
+      <div class="log" id="logBox" role="log" aria-label="Simulation log" aria-live="polite"><div id="log"></div></div>
+    </section>
+    <footer class="statusbar"><span id="sbLeft"></span><span id="sbRight"></span></footer>
+  </main>
+
+  <div id="toastHost"></div>
+  <div id="dialogHost"></div>
+  <input type="file" id="fileIn" accept=".stl,.obj,.ply,.off,.3mf,.glb,.gltf,.step,.stp,.iges,.igs,.brep" hidden>
+  <input type="file" id="matFileIn" accept=".csv,.txt,.tsv,.dat,.xlsx,.json" hidden>
+</div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

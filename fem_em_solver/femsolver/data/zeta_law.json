@@ -1,0 +1,161 @@
+{
+ "target": "zeta_r",
+ "features": [
+  "porosity",
+  "S_v_L",
+  "genus_cell",
+  "aspect_E",
+  "fab_E",
+  "eps_s_r",
+  "tan_s"
+ ],
+ "equation": "sqrt(fab_E - 0.26122868*porosity)",
+ "latex": "\\sqrt{fab_{E} - 0.26122868 porosity}",
+ "complexity": 6,
+ "zeta_i_mean": -0.0007056643706846957,
+ "ranges": {
+  "porosity": [
+   0.4905329039984815,
+   0.8017439685741539
+  ],
+  "S_v_L": [
+   4.018694469109683,
+   11.588796924679462
+  ],
+  "genus_cell": [
+   -9.0,
+   21.0
+  ],
+  "aspect_E": [
+   0.6102612222351425,
+   1.3425746889173136
+  ],
+  "fab_E": [
+   0.3437530419679753,
+   0.8438404421909348
+  ],
+  "eps_s_r": [
+   2.7,
+   8.0
+  ],
+  "tan_s": [
+   0.01111111111111111,
+   0.5
+  ]
+ },
+ "families": [
+  "diamond",
+  "fischer_koch_s",
+  "gyroid",
+  "lidinoid",
+  "schoen_frd",
+  "schwarz_p"
+ ],
+ "n_rows": 567,
+ "fit_errors": {
+  "mape_eps_r": 0.5904039437526274,
+  "max_eps_r": 8.630242026127455,
+  "mape_eps_i": 2.469983052845907,
+  "max_eps_i": 18.412767601168746
+ },
+ "pareto": [
+  {
+   "complexity": 1,
+   "loss": 0.0032104873,
+   "equation": "fab_E"
+  },
+  {
+   "complexity": 3,
+   "loss": 0.002058043,
+   "equation": "fab_E - 1*(-0.033946894)"
+  },
+  {
+   "complexity": 4,
+   "loss": 0.0008877936,
+   "equation": "sqrt(fab_E - 0.16356866)"
+  },
+  {
+   "complexity": 5,
+   "loss": 0.000848577,
+   "equation": "fab_E*0.73451984 - 1*(-0.21093547)"
+  },
+  {
+   "complexity": 6,
+   "loss": 0.0003955478,
+   "equation": "sqrt(fab_E - 0.26122868*porosity)"
+  },
+  {
+   "complexity": 8,
+   "loss": 0.00037239623,
+   "equation": "sqrt(0.96595573*fab_E - 0.22926664*porosity)"
+  },
+  {
+   "complexity": 9,
+   "loss": 0.00036040664,
+   "equation": "fab_E*0.73454696 + porosity*(-0.21008024) - 1*(-0.34228912)"
+  },
+  {
+   "complexity": 10,
+   "loss": 0.00033746526,
+   "equation": "sqrt(fab_E - 0.3067744*porosity + 0.016759975/fab_E)"
+  },
+  {
+   "complexity": 12,
+   "loss": 0.0003271855,
+   "equation": "sqrt(fab_E) - (0.32510653 - 0.16619882*fab_E)*(porosity - 0.10540512)"
+  },
+  {
+   "complexity": 13,
+   "loss": 0.0003163234,
+   "equation": "sqrt(fab_E) - (0.3315889 - 0.16932122*fab_E)*sqrt(porosity - 0.3556145)"
+  },
+  {
+   "complexity": 14,
+   "loss": 0.0003032107,
+   "equation": "sqrt(fab_E) - (porosity - 0.23711841)*(-0.20128788*aspect_E*porosity + 0.42172533)"
+  },
+  {
+   "complexity": 16,
+   "loss": 0.00030179997,
+   "equation": "sqrt(fab_E) - (porosity - 0.29502806)*(-0.30275452*aspect_E*porosity**2 + 0.47630617)"
+  },
+  {
+   "complexity": 17,
+   "loss": 0.0002992369,
+   "equation": "sqrt(fab_E) - (porosity - 0.2755224)*(-0.26216242*aspect_E*porosity**(3/2) + 0.462821)"
+  },
+  {
+   "complexity": 19,
+   "loss": 0.0002989605,
+   "equation": "sqrt(fab_E - 0.0099319145) - (porosity - 0.28767738)*(-0.25836655*aspect_E*porosity**(3/2) + 0.45410293)"
+  }
+ ],
+ "validation": {
+  "law": {
+   "mape_eps_r": 0.698447768295265,
+   "max_eps_r": 8.823176664621911,
+   "mape_eps_i": 2.77217430379404,
+   "max_eps_i": 18.82405389533219
+  },
+  "hs_upper": {
+   "mape_eps_r": 3.4207839922543206,
+   "max_eps_r": 26.366276341188644,
+   "mape_eps_i": 10.81170741587482,
+   "max_eps_i": 83.62613059086837
+  },
+  "bruggeman": {
+   "mape_eps_r": 3.5499301003320056,
+   "max_eps_r": 25.42480315506106,
+   "mape_eps_i": 12.214986389095499,
+   "max_eps_i": 56.50880705727508
+  },
+  "mean_zeta": {
+   "mape_eps_r": 3.229072535964224,
+   "max_eps_r": 23.752950417016507,
+   "mape_eps_i": 10.074711804448361,
+   "max_eps_i": 80.8143006593902
+  }
+ },
+ "dropped_unresolved": 81,
+ "note": "dimensionless: S_v_L = interface area / cell volume x L, aspect_E = cell size along E / L, L = cbrt(cell volume), fab_E = 1 - area mean of n_E^2 over the interface"
+}

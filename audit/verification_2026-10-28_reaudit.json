@@ -1,0 +1,608 @@
+{
+ "simulation_id": "gyroid_eps0.75_1x1x1 (3.000 mm cell, 2 cells), Carbon-loaded PLA 8 - j4, conforming model, Medium, order 1, auto air line",
+ "model_type": "waveguide_two_port",
+ "overall_verdict": "VALID_WITH_WARNINGS",
+ "derived_quantities": {
+  "fc_TE10_GHz": 6.557,
+  "fc_next_mode_GHz": 13.114,
+  "next_mode": "TE20",
+  "lambda_g_mm_at_fmin": 60.89,
+  "lambda_g_mm_at_fmax": 28.49,
+  "theta_equiv_deg": {
+   "fmin": 53.1,
+   "fcenter": 39.5,
+   "fmax": 31.9
+  },
+  "L_req_mm": 51.5,
+  "skin_depth_um": {
+   "fmin": null,
+   "fmax": null
+  },
+  "lambda_eff_min_mm": 8.08,
+  "cell_to_lambda_eff_ratio": 0.192,
+  "Z_TE10_ohm": {
+   "fmin": 627.4,
+   "fcenter": 488.5,
+   "fmax": 443.9
+  },
+  "wall_thickness_mm": {
+   "mean": 0.225,
+   "p5": 0.213,
+   "cell_solve": 0.265
+  },
+  "elements_across_wall": 4.3,
+  "lambda_eff_mid_mm": 15.63,
+  "L_used_mm": 51.5
+ },
+ "checks": [
+  {
+   "id": "A1.1",
+   "name": "Geometry units explicit and consistent",
+   "status": "PASS",
+   "evidence": "The STL is written in metres; ShapeSpro now holds the geometry check ('File unit inferred from the size') until the user confirms the size. Confirmed: 3.000 mm cell, 6.000 mm sample.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A1.2",
+   "name": "Frequency unit and sweep coverage",
+   "status": "PASS",
+   "evidence": "GHz throughout (StudySettings f_min_ghz/f_max_ghz); 15 uniform points 8.2-12.4 GHz, step 0.3 GHz; the fast sweep solved 10 frequencies spread across the band (8.2 ... 12.4 GHz).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A1.3",
+   "name": "Time convention and loss sign",
+   "status": "PASS",
+   "evidence": "e^{+jwt} stated in waveguide.py and nrw.py; material eps = 8 - j4 (eps'' = 4 > 0); extracted eps_eff = 2.295 - j0.683 (eps'' > 0).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A1.4",
+   "name": "S-parameter normalisation",
+   "status": "PASS",
+   "evidence": "Modal normalisation (TE10 projection over its discrete norm on the port mesh); the exported .s2p / .s1p state in a comment that the data are TE10-modal and that 'R 50' is only the format's required field.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A2.1",
+   "name": "Guide dimensions",
+   "status": "PASS",
+   "evidence": "a = 22.86 mm, b = 10.16 mm (WR-90).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A2.2",
+   "name": "Single-mode operating band",
+   "status": "PASS",
+   "evidence": "f_c,TE10 = 6.557 GHz, f_c,TE20 = 13.114 GHz. f_min = 8.2 >= 1.25 x 6.557 = 8.196 GHz (margin 0.004 GHz); f_max = 12.4 < 0.95 x 13.114 = 12.459 GHz; 6 port modes solved.",
+   "impact": "Margins are thin at both ends; any band extension breaks this.",
+   "fix": null
+  },
+  {
+   "id": "A2.3",
+   "name": "Wall model",
+   "status": "WARN",
+   "evidence": "PEC walls (all boundary faces except the two port planes are Dirichlet). No TRL-calibrated measurement supplied.",
+   "impact": "Wall loss (~0.01-0.03 dB per 10 cm of WR-90) is not modelled; acceptable only against TRL data at the sample faces.",
+   "fix": "Provide the calibration type and reference planes of the comparison measurement."
+  },
+  {
+   "id": "A2.4",
+   "name": "Guide interior is air",
+   "status": "PASS",
+   "evidence": "Port gaps are air (eps_r = 1, mu_r = 1); the solver requires air at the port planes.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A2.5",
+   "name": "No PML/radiation boundary in the closed guide",
+   "status": "PASS",
+   "evidence": "Only the modal port operator acts on the two z-faces; all other boundaries are PEC.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A2.6",
+   "name": "Axis and polarisation",
+   "status": "PASS",
+   "evidence": "Guide along z; TE10 profile sin(pi x / a) y-hat (E along the narrow dimension y).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A3.1",
+   "name": "Port faces span a x b on the outer boundary",
+   "status": "PASS",
+   "evidence": "Ports = all boundary faces on z = z_min and z = z_max (mesh.boundary_faces_on_plane).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A3.2",
+   "name": "Port mode profile and beta",
+   "status": "PASS",
+   "evidence": "Analytical TE10 profile (not a 2-D eigensolve). Verified: in a 15 mm empty guide with the run's mesh settings the FEM phase constant matches the analytical beta within 0.027 % (limit 0.5 %); |S11| <= -56.7 dB.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A3.3",
+   "name": "Number of port modes",
+   "status": "PASS",
+   "evidence": "6 modes treated exactly; their outgoing amplitudes at both port planes are reported per frequency with each mode's projection floor (Results > Higher-order modes at the ports).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A3.4",
+   "name": "Phase reference consistency",
+   "status": "PASS",
+   "evidence": "Same mode function at both ports; empty-guide S21 phase matches e^{-j beta L} within 0.051 deg (C1).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A3.5",
+   "name": "Excitation normalisation",
+   "status": "PASS",
+   "evidence": "Unit-amplitude TE10 (1 V/m peak); P_inc computed analytically (fields.incident_power). Each port excited by its own right-hand side of one factorization (one port driven per solution).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A4.1",
+   "name": "Evanescent decay lengths at f_max",
+   "status": "PASS",
+   "evidence": "At 12.4 GHz: alpha_TE20 = 89.5 Np/m, L_req = ln(100)/alpha = 51.5 mm; TE01 27.5 mm, TE11/TM11 21.3 mm, TE30 14.4 mm.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A4.2",
+   "name": "Air-line length vs L_req",
+   "status": "PASS",
+   "evidence": "Automatic air line (default): L1 = L2 = 51.5 mm = L_req. De-embedded with the air mesh's own calibrated phase constant (+0.0735 % of the analytic one), so the long lines add no phase error (C1: 0.14 deg).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A4.3",
+   "name": "Symmetry / TE20 excitation",
+   "status": "WARN",
+   "evidence": "Gyroid assumed asymmetric. The tiling starts at x = y = 0 with 7.62 x 3.39 cells, so partial cells sit only at x = a and y = b: the sample is asymmetric about x = a/2 and excites TE20 (absorbed exactly by the 6-mode port).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A5.1",
+   "name": "De-embedding distance = air-line length",
+   "status": "PASS",
+   "evidence": "l1 = z1 = 51.5 mm and l2 = L - z2 = 51.5 mm are the variables that build the mesh.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A5.2",
+   "name": "De-embedding sign",
+   "status": "PASS",
+   "evidence": "S x e^{+j beta_cal l} per port; empty guide after de-embedding: angle(S21) = -beta d within 0.14 deg (d = 5 mm).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A5.3",
+   "name": "Reference planes vs calibration",
+   "status": "UNVERIFIED",
+   "evidence": "No measurement supplied.",
+   "impact": null,
+   "fix": "Supply VNA data with calibration type and reference-plane location."
+  },
+  {
+   "id": "A6.1",
+   "name": "Metal-backed: sample on the short",
+   "status": "PASS",
+   "evidence": "Metal-backed check: the guide is closed (terminate = 'short') at the sample's back face z2; no gap.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A6.2",
+   "name": "No leakage in the one-port model",
+   "status": "PASS",
+   "evidence": "No second port exists in the one-port solve; S21 is identically 0.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A6.3",
+   "name": "RL at the de-embedded plane",
+   "status": "PASS",
+   "evidence": "Gamma de-embedded to the sample front face (same deembed function).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A6.4",
+   "name": "TE10 (oblique) vs free-space RL",
+   "status": "WARN",
+   "evidence": "The metal-backed check reports the equivalent TE angle (theta = 53.1 / 39.5 / 31.9 deg at 8.2 / 10.3 / 12.4 GHz). The RCS and the Angle x frequency maps are free-space predictions from the homogenized eps_eff (labelled as such).",
+   "impact": "Those free-space results inherit D5 (cell/lambda_eff = 0.19) and the 29 % model-form spread (B3.2).",
+   "fix": "Treat RCS and angle maps as provisional until eps_eff is validated (C13 or a resolved full-wave model)."
+  },
+  {
+   "id": "A7.1",
+   "name": "Floquet periodic pairs (software)",
+   "status": "PASS",
+   "evidence": "Bloch-periodic node map on a structured box mesh with exp(-j kt.d) phase (floquet.py). Not used in the audited run.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A7.2",
+   "name": "No PEC/PMC symmetry walls (software)",
+   "status": "PASS",
+   "evidence": "Floquet cell uses Bloch walls only; no PEC/PMC symmetry planes.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A7.3",
+   "name": "Grating-lobe condition (software)",
+   "status": "PASS",
+   "evidence": "p = 3 mm < lambda0,min/(1 + sin 60 deg) = 12.96 mm.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A7.4",
+   "name": "Floquet port distance (software)",
+   "status": "PASS",
+   "evidence": "Port gap = max(dx, dy, 2 mm, lambda0,max/4) = 9.14 mm in X band; C12 |dS| <= 0.0023; lossless slab at 45 deg absorbs < 1e-6.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "A7.5",
+   "name": "Floquet backing (software)",
+   "status": "PASS",
+   "evidence": "Metal backing = PEC wall right behind the stack; 'none' = second Floquet port.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B1.1",
+   "name": "Geometry integrity and faceting",
+   "status": "WARN",
+   "evidence": "STL, 418,636 facets: watertight, manifold (geometry gate passed); intersection screen complete, 0 pairs among 416,171 candidates. Facet edge median 22 um, p95 31 um; chord sagitta <= 1.1 um for a 0.11 mm curvature radius.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B1.2",
+   "name": "Sample vs guide gaps",
+   "status": "WARN",
+   "evidence": "The model fills the guide (dx = dy = 0). ShapeSpro can now model side gaps (step 3: 0.1 / 0.3 mm per side at the y walls lowered a 2.7 slab's apparent eps by 3 / 8 %), but the printed sample's clearance is not known.",
+   "impact": "A dy gap in series with E lowers the measured eps.",
+   "fix": "Measure the clearance and enter it as the side gaps."
+  },
+  {
+   "id": "B1.3",
+   "name": "Thickness and face perpendicularity",
+   "status": "PASS",
+   "evidence": "d = 2 cells x 3.000 mm = 6.000 mm; faces are the z-planes of the tiling.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B1.4",
+   "name": "Lattice orientation",
+   "status": "PASS",
+   "evidence": "Cell axes = guide axes (x broad wall, y along E, z along k), no rotation applied. Gyroid surface fabric isotropic (<n^2> = 0.333 / 0.333 / 0.333); a 180 deg rotation about z changes S by <= 4.3e-4.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B1.5",
+   "name": "Cell count and truncation",
+   "status": "WARN",
+   "evidence": "7.62 x 3.39 x 2 cells (stated in the run log); the partial cells (0.62, 0.39) lie only at x = a and y = b.",
+   "impact": "Asymmetric truncation; a real sample cut differently will differ.",
+   "fix": "Report or centre the truncation."
+  },
+  {
+   "id": "B1.6",
+   "name": "Porosity vs design",
+   "status": "PASS",
+   "evidence": "CAD solid fraction 0.2509 vs design 0.25 (porosity 0.75 assumed from the file name 'eps0.75'): 0.4 % off; meshed 25.0 %.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B2.1",
+   "name": "Every region has a material",
+   "status": "PASS",
+   "evidence": "Sample body -> 'Carbon-loaded PLA (typical)'; cell voids and guide -> Air (explicit).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B2.2",
+   "name": "Substrate eps source",
+   "status": "WARN",
+   "evidence": "eps = 8 - j4 from the built-in library, source 'typical value', note 'replace with your measured NRW data'; no measured curve.",
+   "impact": "eps_eff and A scale with this assumed value.",
+   "fix": "Measure the filament (NRW, solid block) and use that material."
+  },
+  {
+   "id": "B2.3",
+   "name": "Non-magnetic assumption",
+   "status": "PASS",
+   "evidence": "mu_r = 1; carbon-loaded PLA has no magnetic filler.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B2.4",
+   "name": "Passivity of materials",
+   "status": "PASS",
+   "evidence": "eps'' = 4 > 0. ShapeSpro now refuses an active material (eps'' < 0 or mu'' < 0) before any solving, from the interface and the API.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B2.5",
+   "name": "Causal dispersion model",
+   "status": "WARN",
+   "evidence": "Constant eps over 8.2-12.4 GHz (no dispersion model). The extracted eps_eff passes the Kramers-Kronig check (0.44 % rms), but a constant complex eps is not causal outside a narrow band.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B2.6",
+   "name": "Coating model",
+   "status": "UNVERIFIED",
+   "evidence": "No coating declared for this sample. ShapeSpro now models coatings (R_s in ohm/sq per material: impedance sheet on conforming objects, surface conductance in the conforming unit cell); C6 ideal sheet |dS| 0.0017, C7 Salisbury null at f0, coated laminate exact, coated slab |dS| 0.008 vs the transfer matrix.",
+   "impact": null,
+   "fix": "State whether the printed sample is coated (thickness and sigma, or R_s)."
+  },
+  {
+   "id": "B2.7",
+   "name": "Coating elements through thickness",
+   "status": "UNVERIFIED",
+   "evidence": "No coating modelled.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B2.8",
+   "name": "Coating uniformity",
+   "status": "UNVERIFIED",
+   "evidence": "No coating modelled.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B3.1",
+   "name": "Element size vs lambda_eff",
+   "status": "PASS",
+   "evidence": "Conforming model: the macro mesh holds the homogenized tensor (n = 1.55 at f_max): longest edge 1.106 mm <= lambda_eff/10 = 1.561 mm; air 2.12 mm <= 2.418 mm. The bulk carbon PLA (lambda/10 = 0.81 mm) is meshed only in the unit-cell solve, at h = 61 um.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B3.2",
+   "name": "Geometric resolution of walls",
+   "status": "PASS",
+   "evidence": "Unit-cell solve on a mesh conforming to the walls: h = 61 um across 0.265 mm walls = 4.3 elements (>= 3; the floor is now 3 even when memory is short). Sub-cell averaging (not used here) agrees with it within 0.3 % on this gyroid.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B3.3",
+   "name": "Mesh convergence history",
+   "status": "PASS",
+   "evidence": "Global refinement: Coarse (147k) -> Medium (213k) max |dS| 0.0041, Medium -> 1.5x (387k) 0.0012 (<= 0.01).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B3.4",
+   "name": "Convergence at f_max",
+   "status": "PASS",
+   "evidence": "|dS| evaluated at all 15 frequencies including 12.4 GHz.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B3.5",
+   "name": "Independent 1.5x refinement",
+   "status": "PASS",
+   "evidence": "S11 minimum at the band edge 12.4 GHz at every level (shift 0 %); depth -9.52 -> -9.50 dB (0.02 dB).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B4.1",
+   "name": "Point density across absorption peaks",
+   "status": "PASS",
+   "evidence": "Metal-backed check solved adaptively and evaluated at 101 points: 52 lie in its -10 dB band (8.99-11.14 GHz).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "B4.2",
+   "name": "Fast-sweep spot check",
+   "status": "PASS",
+   "evidence": "AAA fast sweep (14 solves) vs a discrete solve at all 15 frequencies: max |dS| < 5e-6.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "D1",
+   "name": "Absorption non-negative",
+   "status": "PASS",
+   "evidence": "A = 0.327 ... 0.466; the absorbed power from the fields matches 1 - |S11|^2 - |S21|^2.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "D2",
+   "name": "Lossless ablation",
+   "status": "PASS",
+   "evidence": "With eps = 8 + j0: A = 2.8e-5 ... 1.25e-4 (< 1e-3); empty guide within 1.4e-4.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "D3",
+   "name": "Smoothness",
+   "status": "PASS",
+   "evidence": "Max |dS| between adjacent points 0.032 (S11), 0.042 (S21); monotone.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "D4",
+   "name": "Quarter-wave position (metal-backed check)",
+   "status": "PASS",
+   "evidence": "Quarter-wave in the guide with eps'_eff 2.29, d = 6 mm: 9.31 GHz; FEM RL minimum -11.9 dB at 9.92 GHz (+6.6 %).",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "D5",
+   "name": "Effective-medium validity",
+   "status": "WARN",
+   "evidence": "cell / lambda_eff = 3.0 / 15.63 mm = 0.192 at 12.4 GHz (0.1-0.2); k p up to 1.19 rad ('caution').",
+   "impact": "eps_eff is an approximate description near the top of the band.",
+   "fix": null
+  },
+  {
+   "id": "D6",
+   "name": "NRW branch",
+   "status": "PASS",
+   "evidence": "d / (lambda_g,eff / 2) = 0.42 ... 0.71 < 1, so branch n = 0 (unwrapped phase) is the only one; KK consistent.",
+   "impact": null,
+   "fix": null
+  },
+  {
+   "id": "D7",
+   "name": "Agreement with measurement",
+   "status": "UNVERIFIED",
+   "evidence": "No measurement supplied.",
+   "impact": null,
+   "fix": "Supply WR-90 VNA S-parameters of this sample."
+  }
+ ],
+ "benchmarks": [
+  {
+   "id": "C1",
+   "status": "PASS",
+   "max_error": "|S11| <= -52.9 dB; |S21| >= -0.0006 dB; phase 0.14 deg; power within 1.4e-4",
+   "evidence": "103 mm empty guide (51.5 mm air lines, calibrated de-embedding), 6 modes, order 1."
+  },
+  {
+   "id": "C2",
+   "status": "PASS",
+   "max_error": "||S11| - 1| = 1.0e-4; phase 0.23 deg",
+   "evidence": "One-port, de-embedded onto the short."
+  },
+  {
+   "id": "C3",
+   "status": "PASS",
+   "max_error": "phase 0.04 deg at 10.3 GHz (|S11| = 0.99995)",
+   "evidence": "Plane lambda_g/4 in front of the short."
+  },
+  {
+   "id": "C4",
+   "status": "PASS",
+   "max_error": "|dS11| 0.0025, |dS21| 0.0021, phase 0.15 deg",
+   "evidence": "Solid periodic cell (2 x 2.5 mm) through the conforming-lattice path of the TPMS run; mesh resolution passes."
+  },
+  {
+   "id": "C5",
+   "status": "PASS",
+   "max_error": "RL error 0.010 dB, |dGamma| 0.0025",
+   "evidence": "Same slab, one-port."
+  },
+  {
+   "id": "C6",
+   "status": "PASS",
+   "max_error": "|dS11| 0.0017, |dS21| 0.0013",
+   "evidence": "Ideal resistive sheet (impedance-sheet boundary), R_s = 200 ohm."
+  },
+  {
+   "id": "C7",
+   "status": "PASS",
+   "max_error": "null at 10.00 GHz (0.0 %), depth -62.9 dB",
+   "evidence": "Sheet R_s = Z_TE10(10 GHz) lambda_g/4 in front of a short."
+  },
+  {
+   "id": "C8",
+   "status": "PASS",
+   "max_error": "eps' 0.39 %, eps'' 0.23 %",
+   "evidence": "NRW of the C4 run."
+  },
+  {
+   "id": "C9",
+   "status": "PASS",
+   "max_error": "max |S11|^2 + |S21|^2 = 0.673",
+   "evidence": "Re-audited gyroid run."
+  },
+  {
+   "id": "C10",
+   "status": "PASS",
+   "max_error": "max |S21 - S12| = 1.7e-7",
+   "evidence": "Re-audited gyroid run (fast-sweep interpolation per entry)."
+  },
+  {
+   "id": "C11",
+   "status": "PASS",
+   "max_error": "|dS| 7.3e-4",
+   "evidence": "Gyroid rotated 180 deg about z: no measurable anisotropy."
+  },
+  {
+   "id": "C12",
+   "status": "PASS",
+   "max_error": "|dS11| 0.0023, |dS21| 0.0010",
+   "evidence": "Floquet slab at normal incidence, port 9.1 mm away."
+  },
+  {
+   "id": "C13",
+   "status": "UNVERIFIED",
+   "max_error": null,
+   "evidence": "No VNA measurement of a solid printed block supplied."
+  }
+ ],
+ "blocking_issues": [],
+ "other_fails": [],
+ "missing_data": [
+  "A5.3 / D7 / C13: WR-90 VNA S-parameters (calibration type, reference planes) of this sample and of a solid printed block",
+  "B2.2: measured eps(f) of the carbon-loaded PLA filament in 8.2-12.4 GHz",
+  "B2.6-B2.8: whether the printed sample carries a conductive coating (thickness and sigma, or R_s)",
+  "B1.2: measured clearance between the printed sample and the WR-90 walls (then entered as side gaps)"
+ ],
+ "correction_to_first_audit": "The first report's B3.2 compared the sub-cell run (eps 8 - j4) with a conforming run whose material had been edited to eps 5 - j3. With the same material the two models agree within 0.3 %.",
+ "fixes_since_first_audit": [
+  "automatic air line (ln(100)/alpha) with calibrated de-embedding",
+  "discrete modal norms (waveguide, Floquet, NGSolve)",
+  "Floquet ports >= lambda0,max/4 from the structure",
+  "active materials refused",
+  "inferred file units held until confirmed",
+  "resolution rules per element order and a per-run resolution report",
+  "air elements follow lambda0/24",
+  ">= 3 elements across walls in the unit-cell solve",
+  "port-mode amplitudes with projection floors",
+  "adaptive dense metal-backed check",
+  "Touchstone files labelled TE10-modal",
+  "impedance-sheet coatings",
+  "lateral sample gaps",
+  "conforming-object refinement no longer leaks into the air lines"
+ ]
+}

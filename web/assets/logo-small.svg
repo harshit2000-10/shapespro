@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ShapeSpro">
+  <defs>
+    <linearGradient id="ssLogoBgSm" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#172952"/>
+      <stop offset="1" stop-color="#0A1120"/>
+    </linearGradient>
+    <linearGradient id="ssLogoSSm" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#2EE6D6"/>
+      <stop offset="0.5" stop-color="#3B9BF6"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="104" fill="url(#ssLogoBgSm)"/>
+  <path d="M354 164 C298 108 160 118 158 200 C156 272 354 246 352 328 C350 406 200 414 146 360" fill="none" stroke="url(#ssLogoSSm)" stroke-width="88" stroke-linecap="round"/>
+  <path d="M372 76 A92 92 0 0 1 444 150" fill="none" stroke="#F5A524" stroke-width="34" stroke-linecap="round"/>
+</svg>

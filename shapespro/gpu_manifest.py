@@ -1,0 +1,66 @@
+"""The NVIDIA GPU libraries of ShapeSpro's GPU solver (gpusetup.py): every wheel that
+`pip install "nvmath-python[cu12]"` installs for Windows x64 and CPython 3.14 (the installed app's Python), resolved
+with pip's resolver on 2026-11-06, minus numpy (the app has its own). Each file is checked against its SHA-256 before
+it is unpacked. To update: resolve again (pip install --dry-run --report ... --platform win_amd64 --python-version 3.14
+--only-binary=:all: "nvmath-python[cu12]") and replace the list."""
+
+PYTHON = (3, 14)
+PLATFORM = "win_amd64"
+REQUIREMENT = "nvmath-python[cu12]"
+
+PACKAGES = [
+    {"name": "nvmath-python", "version": "1.0.0", "file": "nvmath_python-1.0.0-cp314-cp314-win_amd64.whl", "size": 4204235,
+     "sha256": "89807bd2e8a8ef79bf73868638c83fe5f94082f7d8d7b87e08cc94d072959ec4",
+     "url": "https://files.pythonhosted.org/packages/43/da/d94c5904b0c7878be75994ba541b7937c9ecef50dc633fa10d149885cf4f/nvmath_python-1.0.0-cp314-cp314-win_amd64.whl"},
+    {"name": "cuda-core", "version": "1.2.2", "file": "cuda_core-1.2.2-cp314-cp314-win_amd64.whl", "size": 6053478,
+     "sha256": "aba19b094d58931142a890b22b5cdd3ce4568a23b737da42b42cf6c1dcd859f6",
+     "url": "https://files.pythonhosted.org/packages/61/88/84c8aaf4717b3672b4b58558a226a56e37eb0c59144338bde4b15157a68c/cuda_core-1.2.2-cp314-cp314-win_amd64.whl"},
+    {"name": "cuda-pathfinder", "version": "1.8.5", "file": "cuda_pathfinder-1.8.5-py3-none-any.whl", "size": 62595,
+     "sha256": "16d1026fdd78ac0222b966441de53dec3f0dbe6b1e2c43d19d92eb29bfd81e67",
+     "url": "https://files.pythonhosted.org/packages/3d/b1/88f9aa5052f6d69afc4507763517b84872a76d3f7644edddca8bb4e3729a/cuda_pathfinder-1.8.5-py3-none-any.whl"},
+    {"name": "cutensor-cu12", "version": "2.8.1", "file": "cutensor_cu12-2.8.1-py3-none-win_amd64.whl", "size": 282301100,
+     "sha256": "06de3707b9aac65e174539abdb23ae9a66df3d4a09c9ad4ca394b987d156ce3a",
+     "url": "https://files.pythonhosted.org/packages/70/18/9e4ea3cedcbb4f134d28a99b18d291bbc353cbd5316dc7d0f0d71f3473e3/cutensor_cu12-2.8.1-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cudss-cu12", "version": "0.8.0.10", "file": "nvidia_cudss_cu12-0.8.0.10-py3-none-win_amd64.whl", "size": 107603833,
+     "sha256": "89bf57d4d05d25c7f6e1288acbc94c5eed519763c55d7ec1f6d73099ace8554e",
+     "url": "https://files.pythonhosted.org/packages/49/4c/85bfa40b863e1d2ec8629964283ba8b4b3f85b2c01b8ab6fe5ba60d5eed0/nvidia_cudss_cu12-0.8.0.10-py3-none-win_amd64.whl"},
+    {"name": "cuda-toolkit", "version": "12.9.2.0", "file": "cuda_toolkit-12.9.2.0-py2.py3-none-any.whl", "size": 2431,
+     "sha256": "b54b8f2fd4200090b44843d48fc5411198e8b3e47a3db56e2518ab588c0ef1e0",
+     "url": "https://files.pythonhosted.org/packages/51/7e/f61db087382a2114a93abc0b38f7872f86f2c7c36839da7f9403c9044b47/cuda_toolkit-12.9.2.0-py2.py3-none-any.whl"},
+    {"name": "nvidia-cublas-cu12", "version": "12.9.2.10", "file": "nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl", "size": 553162896,
+     "sha256": "623f43027d40d44ceadf0043f002bd25cf353e8f13ce90b9a87057019f560661",
+     "url": "https://files.pythonhosted.org/packages/20/e2/fc9a0e985249d873150276d5afb02e39a66817fedbf1a385724393e505ed/nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl"},
+    {"name": "cuda-bindings", "version": "12.9.10", "file": "cuda_bindings-12.9.10-cp314-cp314-win_amd64.whl", "size": 7690642,
+     "sha256": "1ec0ab131dad355d91dcd6e7efc22a96c7e61bb588e3ff361601738a339e0800",
+     "url": "https://files.pythonhosted.org/packages/5d/91/9598d9106bde70dda2a6cbc61f44c543f404697543349d67dde60240e09a/cuda_bindings-12.9.10-cp314-cp314-win_amd64.whl"},
+    {"name": "nvidia-nvjitlink-cu12", "version": "12.9.86", "file": "nvidia_nvjitlink_cu12-12.9.86-py3-none-win_amd64.whl", "size": 35584936,
+     "sha256": "cc6fcec260ca843c10e34c936921a1c426b351753587fdd638e8cff7b16bb9db",
+     "url": "https://files.pythonhosted.org/packages/dd/7e/2eecb277d8a98184d881fb98a738363fd4f14577a4d2d7f8264266e82623/nvidia_nvjitlink_cu12-12.9.86-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cuda-nvcc-cu12", "version": "12.9.86", "file": "nvidia_cuda_nvcc_cu12-12.9.86-py3-none-win_amd64.whl", "size": 34669845,
+     "sha256": "8ed7f0b17dea662755395be029376db3b94fed5cbb17c2d35cc866c5b1b84099",
+     "url": "https://files.pythonhosted.org/packages/d2/9e/c71c53655a65d7531c89421c282359e2f626838762f1ce6180ea0bbebd29/nvidia_cuda_nvcc_cu12-12.9.86-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cuda-nvrtc-cu12", "version": "12.9.86", "file": "nvidia_cuda_nvrtc_cu12-12.9.86-py3-none-win_amd64.whl", "size": 76408187,
+     "sha256": "72972ebdcf504d69462d3bcd67e7b81edd25d0fb85a2c46d3ea3517666636349",
+     "url": "https://files.pythonhosted.org/packages/52/de/823919be3b9d0ccbf1f784035423c5f18f4267fb0123558d58b813c6ec86/nvidia_cuda_nvrtc_cu12-12.9.86-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cuda-runtime-cu12", "version": "12.9.79", "file": "nvidia_cuda_runtime_cu12-12.9.79-py3-none-win_amd64.whl", "size": 3591604,
+     "sha256": "8e018af8fa02363876860388bd10ccb89eb9ab8fb0aa749aaf58430a9f7c4891",
+     "url": "https://files.pythonhosted.org/packages/59/df/e7c3a360be4f7b93cee39271b792669baeb3846c58a4df6dfcf187a7ffab/nvidia_cuda_runtime_cu12-12.9.79-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cufft-cu12", "version": "11.4.1.4", "file": "nvidia_cufft_cu12-11.4.1.4-py3-none-win_amd64.whl", "size": 200067309,
+     "sha256": "8e5bfaac795e93f80611f807d42844e8e27e340e0cde270dcb6c65386d795b80",
+     "url": "https://files.pythonhosted.org/packages/20/ee/29955203338515b940bd4f60ffdbc073428f25ef9bfbce44c9a066aedc5c/nvidia_cufft_cu12-11.4.1.4-py3-none-win_amd64.whl"},
+    {"name": "nvidia-curand-cu12", "version": "10.3.10.19", "file": "nvidia_curand_cu12-10.3.10.19-py3-none-win_amd64.whl", "size": 68774847,
+     "sha256": "e8129e6ac40dc123bd948e33d3e11b4aa617d87a583fa2f21b3210e90c743cde",
+     "url": "https://files.pythonhosted.org/packages/e5/98/1bd66fd09cbe1a5920cb36ba87029d511db7cca93979e635fd431ad3b6c0/nvidia_curand_cu12-10.3.10.19-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cusolver-cu12", "version": "11.7.5.82", "file": "nvidia_cusolver_cu12-11.7.5.82-py3-none-win_amd64.whl", "size": 326215953,
+     "sha256": "77666337237716783c6269a658dea310195cddbd80a5b2919b1ba8735cec8efd",
+     "url": "https://files.pythonhosted.org/packages/32/5d/feb7f86b809f89b14193beffebe24cf2e4bf7af08372ab8cdd34d19a65a0/nvidia_cusolver_cu12-11.7.5.82-py3-none-win_amd64.whl"},
+    {"name": "nvidia-cusparse-cu12", "version": "12.5.10.65", "file": "nvidia_cusparse_cu12-12.5.10.65-py3-none-win_amd64.whl", "size": 362504719,
+     "sha256": "9e487468a22a1eaf1fbd1d2035936a905feb79c4ce5c2f67626764ee4f90227c",
+     "url": "https://files.pythonhosted.org/packages/73/ef/063500c25670fbd1cbb0cd3eb7c8a061585b53adb4dd8bf3492bb49b0df3/nvidia_cusparse_cu12-12.5.10.65-py3-none-win_amd64.whl"},
+    {"name": "nvidia-nvfatbin-cu12", "version": "12.9.82", "file": "nvidia_nvfatbin_cu12-12.9.82-py3-none-win_amd64.whl", "size": 2288917,
+     "sha256": "b673b13edcecdec18d87e6b1a1dc3d4ec9a6dbd1012ab9dc8df4873bc0595b12",
+     "url": "https://files.pythonhosted.org/packages/ab/68/bd88b75f6dad6e6b4c12c12431ab0e1d9d467b825caf6d520e4b60fb1dca/nvidia_nvfatbin_cu12-12.9.82-py3-none-win_amd64.whl"},
+    {"name": "pywin32", "version": "312", "file": "pywin32-312-cp314-cp314-win_amd64.whl", "size": 7024157,
+     "sha256": "a4dd3a848290ef724347b19f301045831d8e802fa4464f491b98b1e0a081432e",
+     "url": "https://files.pythonhosted.org/packages/21/82/3bf86d2e2808902013132e1ce905a7da0da53790f3836c64bf44d55e24f3/pywin32-312-cp314-cp314-win_amd64.whl"},
+]

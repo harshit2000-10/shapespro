@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shapespro"
+dynamic = ["version"]
+description = "Lattice electromagnetic simulation studio (FEM S-parameters of waveguide samples)"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0", "scipy>=1.13", "matplotlib>=3.8", "pypardiso>=0.4.6", "gmsh>=4.12",
+    "trimesh>=4.0", "vtk>=9.3", "openpyxl>=3.1", "sympy>=1.12", "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+window = ["pywebview>=5"]
+extras = ["pysr"]
+
+[project.gui-scripts]
+shapespro = "shapespro.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "shapespro.version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["shapespro*"]
+
+[tool.setuptools.package-data]
+shapespro = ["../web/**/*", "../data/**/*"]

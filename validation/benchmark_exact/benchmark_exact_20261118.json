@@ -1,0 +1,212 @@
+[
+ {
+  "case": "A",
+  "name": "PTFE-like  e=2.1",
+  "metric": "max |dS| (all four S)",
+  "value": 0.00014246281347380434,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "19,290 unknowns, 10 s, mesh bar 0.0010"
+ },
+ {
+  "case": "B",
+  "name": "PTFE-like  e=2.1",
+  "metric": "eps_eff error (max, %)",
+  "value": 0.008757201125277446,
+  "limit": 1.0,
+  "unit": "%",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "C",
+  "name": "PTFE-like  e=2.1",
+  "metric": "RL: max |dGamma|",
+  "value": 7.206325226660759e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "RLmin exact 0.00 dB, from FEM eps -0.00 dB"
+ },
+ {
+  "case": "A",
+  "name": "PLA  e=2.7-0.03j",
+  "metric": "max |dS| (all four S)",
+  "value": 8.636134759578983e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "22,972 unknowns, 17 s, mesh bar 0.0016"
+ },
+ {
+  "case": "B",
+  "name": "PLA  e=2.7-0.03j",
+  "metric": "eps_eff error (max, %)",
+  "value": 0.011337693247005126,
+  "limit": 1.0,
+  "unit": "%",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "C",
+  "name": "PLA  e=2.7-0.03j",
+  "metric": "RL: max |dGamma|",
+  "value": 4.064955461002828e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "RLmin exact -0.28 dB, from FEM eps -0.28 dB"
+ },
+ {
+  "case": "A",
+  "name": "lossy  e=6-1.5j",
+  "metric": "max |dS| (all four S)",
+  "value": 9.134111464807915e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "39,708 unknowns, 24 s, mesh bar 0.0003"
+ },
+ {
+  "case": "B",
+  "name": "lossy  e=6-1.5j",
+  "metric": "eps_eff error (max, %)",
+  "value": 0.013183728635917435,
+  "limit": 1.0,
+  "unit": "%",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "C",
+  "name": "lossy  e=6-1.5j",
+  "metric": "RL: max |dGamma|",
+  "value": 7.569654171235563e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "RLmin exact -9.85 dB, from FEM eps -9.85 dB"
+ },
+ {
+  "case": "A",
+  "name": "carbon PLA  e=8-4j",
+  "metric": "max |dS| (all four S)",
+  "value": 8.418681753417897e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "42,700 unknowns, 27 s, mesh bar 0.0019"
+ },
+ {
+  "case": "B",
+  "name": "carbon PLA  e=8-4j",
+  "metric": "eps_eff error (max, %)",
+  "value": 0.01782159818994016,
+  "limit": 1.0,
+  "unit": "%",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "C",
+  "name": "carbon PLA  e=8-4j",
+  "metric": "RL: max |dGamma|",
+  "value": 0.00014047017140783602,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "RLmin exact -23.31 dB, from FEM eps -23.30 dB"
+ },
+ {
+  "case": "A",
+  "name": "high-e  e=12-0.5j",
+  "metric": "max |dS| (all four S)",
+  "value": 0.00020492763997723628,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "83,696 unknowns, 68 s, mesh bar 0.0009"
+ },
+ {
+  "case": "B",
+  "name": "high-e  e=12-0.5j",
+  "metric": "eps_eff error (max, %)",
+  "value": 0.006205626848120892,
+  "limit": 1.0,
+  "unit": "%",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "C",
+  "name": "high-e  e=12-0.5j",
+  "metric": "RL: max |dGamma|",
+  "value": 3.0680990081299875e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": "RLmin exact -0.53 dB, from FEM eps -0.53 dB"
+ },
+ {
+  "case": "D",
+  "name": "slab e=6-1.5j, 4 mm on metal TE 0 deg",
+  "metric": "max |d|r||",
+  "value": 7.762808228095608e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "D",
+  "name": "slab e=6-1.5j, 4 mm on metal TM 0 deg",
+  "metric": "max |d|r||",
+  "value": 7.762808228140017e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "D",
+  "name": "slab e=6-1.5j, 4 mm on metal TE 30 deg",
+  "metric": "max |d|r||",
+  "value": 3.582709390193006e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "D",
+  "name": "slab e=6-1.5j, 4 mm on metal TM 30 deg",
+  "metric": "max |d|r||",
+  "value": 3.410605327869298e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "D",
+  "name": "slab e=6-1.5j, 4 mm on metal TE 45 deg",
+  "metric": "max |d|r||",
+  "value": 1.3987615357091698e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "case": "D",
+  "name": "slab e=6-1.5j, 4 mm on metal TM 45 deg",
+  "metric": "max |d|r||",
+  "value": 1.2745015889881195e-05,
+  "limit": 0.01,
+  "unit": "",
+  "ok": true,
+  "note": ""
+ }
+]

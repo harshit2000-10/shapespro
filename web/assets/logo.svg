@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ShapeSpro">
+  <defs>
+    <linearGradient id="ssLogoBg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#15254A"/>
+      <stop offset="1" stop-color="#0A1120"/>
+    </linearGradient>
+    <linearGradient id="ssLogoS" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#2EE6D6"/>
+      <stop offset="0.5" stop-color="#3B9BF6"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="500" height="500" rx="112" fill="url(#ssLogoBg)" stroke="#2A3A5E" stroke-width="6"/>
+  <path d="M256 102 L398 184 L398 348 L256 430 L114 348 L114 184 Z M114 184 L256 266 L398 184 M256 266 L256 430" fill="none" stroke="#6F8DC4" stroke-opacity="0.32" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M350 172 C302 124 176 130 172 204 C168 268 344 252 342 324 C340 394 214 404 160 356" fill="none" stroke="url(#ssLogoS)" stroke-width="64" stroke-linecap="round"/>
+  <path d="M362.8 110.9 A62 62 0 0 1 411.4 163.4" fill="none" stroke="#F5A524" stroke-width="15" stroke-linecap="round"/>
+  <path d="M369.4 73.5 A100 100 0 0 1 449 158.1" fill="none" stroke="#F5A524" stroke-opacity="0.7" stroke-width="12" stroke-linecap="round"/>
+</svg>
