@@ -1,5 +1,7 @@
 <p align="center"><img src="web/assets/logo-wordmark.png" alt="ShapeSpro" width="600"></p>
 
+<p align="center"><a href="https://doi.org/10.5281/zenodo.24726703"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24726703.svg" alt="DOI"></a></p>
+
 # ShapeSpro: Lattice EM Simulation Studio
 
 Load **any 3-D shape**: a lattice unit cell from nTop, a complete sample, a CAD
@@ -20,6 +22,13 @@ primitive. Set the material and waveguide, press **Run**, and get:
 **Windows 10/11 installer:** [ShapeSpro-Setup-1.19.0.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-Setup-1.19.0.exe) (256 MB) ·
 **Manual:** [ShapeSpro-1.19.0-Manual.pdf](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-1.19.0-Manual.pdf) (14 MB) ·
 [all releases](https://github.com/harshit2000-10/shapespro/releases)
+
+## Citing ShapeSpro
+
+Please cite the archived software: H. Sharma, *ShapeSpro: Lattice EM Simulation Studio*, Zenodo,
+[doi:10.5281/zenodo.24726703](https://doi.org/10.5281/zenodo.24726703) (all versions; version 1.19.0 is
+[doi:10.5281/zenodo.24726704](https://doi.org/10.5281/zenodo.24726704)). `CITATION.cff` has the same entry, and GitHub's
+*Cite this repository* button formats it as APA or BibTeX.
 
 ## Install (Windows)
 

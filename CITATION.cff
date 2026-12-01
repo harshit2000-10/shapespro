@@ -4,6 +4,7 @@ title: "ShapeSpro: Lattice EM Simulation Studio"
 type: software
 version: 1.19.0
 date-released: 2026-12-01
+doi: 10.5281/zenodo.24726703
 license: GPL-3.0-or-later
 repository-code: "https://github.com/harshit2000-10/shapespro"
 authors:
