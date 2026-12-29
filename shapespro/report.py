@@ -206,6 +206,7 @@ def content(meta, data, health_result, note=None):
                "residual error indicator, until the largest change of any "
                + ("specular reflection or transmission coefficient" if kind == "floquet" else "S-parameter")
                + f" between two passes, ΔS, fell below {ad.get('target'):g}"
+               + (" twice in a row" if not ad.get("converged") or "in a row" in str(ad.get("reason")) else "")
                + (f" (final ΔS = {ds:.2g})." if ad.get("converged") and ds is not None else
                   f"; the refinement stopped before that ({ad.get('reason')})"
                   + (f", with ΔS = {ds:.2g}." if ds is not None else ".")))

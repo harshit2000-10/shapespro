@@ -5,7 +5,7 @@ every tetrahedron, refine the elements with the largest error, mesh again. After
 
     Delta S = max over frequencies, i, j of | S_ij(pass N) - S_ij(pass N-1) |
 
-and the loop stops when Delta S is below the target (the usual HFSS setting is 0.005 to 0.01), when
+and the loop stops when Delta S is below the target in two passes in a row (the usual HFSS setting is 0.005 to 0.01), when
 the maximum number of passes is reached, or when the next mesh would not fit the memory. The final
 mesh is the last one solved, so the S-parameters of the whole sweep are computed on a mesh whose
 Delta S was verified.
@@ -41,6 +41,9 @@ NOISE = 1e-3                   # an element whose indicator is below this fracti
 SHRINK = 0.7                   # element size (edge) of a marked element in the next mesh, relative to now (a marked
                                # element becomes about 3: 30 % marked -> about +60 % elements per pass)
 FLOOR_FACTOR = 1.3             # elements within this factor of the mesher's minimum size are not marked
+CONFIRM = 2                     # passes in a row whose Delta S must be below the target. One is not proof: the change can
+                                # be small by chance on coarse meshes (Schwarz P PLA cell: 0.0070, target 0.01, with a true
+                                # error of 0.023; on a finer start 0.0061 was followed by 0.0119)
 MIN_GROWTH = 0.03              # a pass that changed the mesh by less than this fraction cannot confirm convergence
 
 
@@ -171,12 +174,16 @@ class SizeField:
         return float(self.h[self.tree.query((x, y, z))[1]])
 
 
-def refine_grid(coords, indicator, percent, min_step):
+def refine_grid(coords, indicator, percent, min_step, force=None):
     """Bisect the intervals of a 1-D grid with the largest indicator (the same marking rule as `mark`,
-    on intervals). Intervals shorter than 2 min_step are kept. Returns (new coords, intervals split)."""
+    on intervals). Intervals shorter than 2 min_step are kept. force: indices of intervals to split whatever
+    their indicator (elements over the wavelength rule). Returns (new coords, intervals split)."""
     coords = np.asarray(coords, float)
     ok = np.diff(coords) >= 2 * min_step
     idx = mark(np.asarray(indicator, float), percent, ok)
+    if force is not None and len(force):
+        force = np.asarray(force, int)
+        idx = np.union1d(idx, force[ok[force]]).astype(int)
     if not len(idx):
         return coords, 0
     mid = 0.5 * (coords[idx] + coords[idx + 1])
@@ -187,6 +194,17 @@ def interval_indicator(coords, centroid_coord, eta2):
     """Sum of the element indicators in each interval of a 1-D grid (by the elements' centroid coordinate)."""
     i = np.clip(np.searchsorted(coords, centroid_coord, side="right") - 1, 0, len(coords) - 2)
     return np.bincount(i, weights=eta2, minlength=len(coords) - 1)
+
+
+def long_intervals(grid, centroids, long):
+    """For the elements marked `long` (over the wavelength rule), the grid intervals to split, one index array per
+    axis: each element's longest box side, the one that shortens its longest edge most."""
+    if not np.any(long):
+        return [np.zeros(0, int)] * 3
+    c = np.asarray(centroids)[long]
+    i = [np.clip(np.searchsorted(g, c[:, k], side="right") - 1, 0, len(g) - 2) for k, g in enumerate(grid)]
+    side = np.stack([np.diff(g)[i[k]] for k, g in enumerate(grid)], axis=1).argmax(axis=1)
+    return [np.unique(i[k][side == k]) for k in range(3)]
 
 
 def solution_freqs(s):
@@ -203,6 +221,7 @@ class Tracker:
     def __init__(self, tol, max_passes, freqs):
         self.tol, self.max_passes, self.freqs = float(tol), int(max_passes), np.asarray(freqs, float)
         self.rows, self.prev, self.converged, self.reason = [], None, False, ""
+        self.streak = 0                    # passes in a row with Delta S below the target
         self.change = None                 # |value(N) - value(N-1)| of every compared value, last pass that refined
 
     def record(self, tets, unknowns, values, error, seconds, extra=None):
@@ -219,8 +238,11 @@ class Tracker:
         if delta is not None:
             if not grown:                      # the mesher cannot go finer: a small Delta S proves nothing
                 self.reason = "the mesh stopped changing (minimum element size reached)"
-            elif delta < self.tol:
-                self.converged, self.reason = True, f"Delta S {delta:.2g} is below the target {self.tol:g}"
+            else:
+                self.streak = self.streak + 1 if delta < self.tol else 0
+                if self.streak >= CONFIRM:
+                    self.converged = True
+                    self.reason = f"Delta S {delta:.2g} is below the target {self.tol:g}, {CONFIRM} passes in a row"
         return delta
 
     @property

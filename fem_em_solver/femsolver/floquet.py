@@ -597,7 +597,7 @@ def slab_rt(freqs, layers, theta_deg=0.0, pol="TE", backed=False):
 
 # ---------------------------------------------------------------------- the study ----
 
-def _adapt_cell(s, build, grid, sizes, order, angles_deg, phi_deg, say, report, stop, th_at=None):
+def _adapt_cell(s, build, grid, sizes, order, angles_deg, phi_deg, say, report, stop, th_at=None, limits=None):
     """Adaptive refinement of a periodic unit cell (adaptive.py). The mesh must stay exactly periodic, so
     the structured grid is refined: the intervals of the x, y and z grids whose elements carry the largest
     error are bisected (everywhere across the cell, interfaces stay on grid planes).
@@ -606,10 +606,11 @@ def _adapt_cell(s, build, grid, sizes, order, angles_deg, phi_deg, say, report, 
     requested element sizes, which set the finest allowed interval. Each pass solves TE and TM at every
     angle and solution frequency; Delta S is the largest change of the specular reflection (and
     transmission) coefficients. th_at(theta, f): the angle actually solved (a waveguide-equivalent study: the TE10
-    angle at f). Returns (mesh, eps, mu, cell, history) of the last pass solved."""
+    angle at f). limits(mesh): the longest edge the wavelength rule allows each element; the loop does not stop on a
+    small Delta S while some are longer. Returns (mesh, eps, mu, cell, history) of the last pass solved."""
     th_at = th_at or (lambda th, f: th)
     from . import adaptive as ad
-    from .study import ADAPT_MIN_FACTOR, DOF_FACTOR, FIT_RAM, adaptive_settings_ok, memory_gb_for, Cancelled
+    from .study import ADAPT_MIN_FACTOR, DOF_FACTOR, FIT_RAM, LONG_TOL, adaptive_settings_ok, memory_gb_for, Cancelled
     from . import sysinfo
     tol, max_passes, pct = adaptive_settings_ok(s)
     freqs = ad.solution_freqs(s)
@@ -668,12 +669,18 @@ def _adapt_cell(s, build, grid, sizes, order, angles_deg, phi_deg, say, report, 
         say(f"Adaptive pass {k}: {len(mesh.tets):,} elements, {unknowns:,} unknowns, "
             + ("first solution" if delta is None else f"Delta S = {delta:.3g}") + f", error indicator {rel:.3g}")
         kept = (mesh, eps, mu, cell)
+        ratio = edges.max(axis=1) / limits(mesh) if limits else np.zeros(len(mesh.tets))
+        if tr.converged and ratio.max() > LONG_TOL and k < max_passes:
+            tr.converged, tr.reason = False, ""
+            say(f"Adaptive pass {k}: Delta S is below the target, but {int((ratio > LONG_TOL).sum()):,} elements are longer "
+                f"than the wavelength rule (up to {ratio.max():.2f} x the limit): one more pass")
         if tr.done:
             break
         c = mesh.centroids
-        xs, nx = ad.refine_grid(xs, ad.interval_indicator(xs, c[:, 0], eta2), axis_pct, h_min)
-        ys, ny = ad.refine_grid(ys, ad.interval_indicator(ys, c[:, 1], eta2), axis_pct, h_min)
-        zs, nz = ad.refine_grid(zs, ad.interval_indicator(zs, c[:, 2], eta2), axis_pct, h_min)
+        fx, fy, fz = ad.long_intervals((xs, ys, zs), c, ratio > LONG_TOL)
+        xs, nx = ad.refine_grid(xs, ad.interval_indicator(xs, c[:, 0], eta2), axis_pct, h_min, fx)
+        ys, ny = ad.refine_grid(ys, ad.interval_indicator(ys, c[:, 1], eta2), axis_pct, h_min, fy)
+        zs, nz = ad.refine_grid(zs, ad.interval_indicator(zs, c[:, 2], eta2), axis_pct, h_min, fz)
         if nx + ny + nz == 0:
             tr.stop("no grid interval can be refined further")
             break
@@ -872,9 +879,13 @@ def floquet_study(geometry, settings=None, angles_deg=(0.0, 30.0, 45.0, 60.0), p
 
         adaptive = None
         if getattr(s, "adaptive", False):
-            from .study import ADAPT_START
+            from .study import ADAPT_START, _edge_limits
+
+            def limits(m):
+                zc = m.centroids[:, 2]
+                return _edge_limits(stack, m, (zc > gap) & (zc < z), s2)
             mesh, eps, mu, cell, adaptive = _adapt_cell(s, build, grids(ADAPT_START)[:3], (h, h_air), o, angles_deg, phi_deg,
-                                                        say, report, stop, th_at=th_at)
+                                                        say, report, stop, th_at=th_at, limits=limits)
         else:
             mesh, eps, mu, cell = build(*grids(1.0)[:3])
         h_txt = (f"h = {h * 1e3:.3f} mm in the structure, {h_air * 1e3:.3f} mm in air" if adaptive is None

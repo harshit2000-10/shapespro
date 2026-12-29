@@ -19,8 +19,8 @@ primitive. Set the material and waveguide, press **Run**, and get:
 
 ## Download
 
-**Windows 10/11 installer:** [ShapeSpro-Setup-1.19.0.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-Setup-1.19.0.exe) (256 MB) ·
-**Manual:** [ShapeSpro-1.19.0-Manual.pdf](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-1.19.0-Manual.pdf) (14 MB) ·
+**Windows 10/11 installer:** [ShapeSpro-Setup-1.19.1.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.1/ShapeSpro-Setup-1.19.1.exe) (260 MB) ·
+**Manual:** [ShapeSpro-1.19.1-Manual.pdf](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.1/ShapeSpro-1.19.1-Manual.pdf) (14 MB) ·
 [all releases](https://github.com/harshit2000-10/shapespro/releases)
 
 ## Citing ShapeSpro
@@ -32,7 +32,7 @@ Please cite the archived software: H. Sharma, *ShapeSpro: Lattice EM Simulation 
 
 ## Install (Windows)
 
-Download **[ShapeSpro-Setup-1.19.0.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.0/ShapeSpro-Setup-1.19.0.exe)** (or a newer
+Download **[ShapeSpro-Setup-1.19.1.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.1/ShapeSpro-Setup-1.19.1.exe)** (or a newer
 version from the [Releases page](https://github.com/harshit2000-10/shapespro/releases)) and run it. No Python is needed. It adds a Start-menu
 entry; your runs are saved in `Documents\ShapeSpro`. Windows may show a "protected your PC" notice for the unsigned
 installer (*More info* → *Run anyway*). Recommended: 16 GB RAM (large lattices need 3 to 5 GB free per run).
@@ -47,7 +47,7 @@ python ShapeSpro.py              # app window
 python ShapeSpro.py --server     # server only; open the printed address in any browser
 ```
 
-Requirements: Python 3.10+ and `pip install -r requirements.txt` (numpy, scipy, gmsh, pypardiso, trimesh,
+Requirements: Python 3.10+ and `pip install -r requirements.txt` (numpy, scipy, scikit-image, gmsh, pypardiso, trimesh,
 vtk and others). The window is a native pywebview window, or Microsoft Edge in app mode if pywebview is absent.
 Fonts, charts and the 3D viewer library are bundled, so ShapeSpro works offline.
 

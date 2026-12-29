@@ -85,6 +85,11 @@ def test_marking_size_field_and_grid():
     assert n == 1 and list(xs) == [0, 1, 1.5, 2, 3, 4]
     xs, n = ad.refine_grid([0, 1, 2], [5.0, 1.0], 50, 0.6)                   # too short to split (floor): untouched
     assert n == 0 and list(xs) == [0, 1, 2]
+    xs, n = ad.refine_grid([0, 1, 2, 3, 4], [0.1, 5.0, 0.2, 0.1], 25, 0.1, force=np.array([3]))
+    assert n == 2 and list(xs) == [0, 1, 1.5, 2, 3, 3.5, 4]                  # over the wavelength rule: split as well
+    g = (np.array([0, 1, 2.0]), np.array([0, 1.0]), np.array([0, 3.0, 4.0]))
+    fx, fy, fz = ad.long_intervals(g, np.array([[0.5, 0.5, 1.0], [1.5, 0.5, 3.5]]), np.array([True, False]))
+    assert not len(fx) and not len(fy) and list(fz) == [0]                   # its longest side is along z
     i = ad.interval_indicator(np.array([0, 1, 2.0]), np.array([0.5, 0.6, 1.5]), np.array([1.0, 2.0, 4.0]))
     assert list(i) == [3.0, 4.0]
 
@@ -97,9 +102,19 @@ def test_tracker_delta_s_and_stopping():
     d = tr.record(1500, 1400, s + 0.05, 0.8, 1.0)
     assert np.isclose(d, 0.05) and not tr.done                               # |dS| = max over entries
     d = tr.record(2300, 2100, s + 0.05 + 0.004j, 0.7, 1.0)
-    assert np.isclose(d, 0.004) and tr.converged and tr.done
+    assert np.isclose(d, 0.004) and not tr.converged and not tr.done         # one small change can be chance
+    tr.record(3400, 3100, s + 0.05 + 0.006j, 0.6, 1.0)
+    assert tr.converged and tr.done
     h = tr.history()
-    assert h["converged"] and len(h["passes"]) == 3 and h["tets"] == 2300 and h["target"] == 0.01
+    assert h["converged"] and len(h["passes"]) == 4 and h["tets"] == 3400 and h["target"] == 0.01
+    # a small change followed by a large one starts the count again (Schwarz P PLA cell: 0.0061, 0.0119, 0.0019)
+    tr, v = ad.Tracker(0.01, 9, f), 0.0
+    for k, dv in enumerate([0, 0.006, 0.012, 0.002]):
+        v += dv
+        tr.record(1000 * 2**k, 1000, [v], 0.9, 1.0)
+        assert not tr.converged and not tr.done
+    tr.record(16000, 1000, [v + 0.001], 0.9, 1.0)
+    assert tr.converged
     # the mesh did not change: a small Delta S proves nothing
     tr = ad.Tracker(0.01, 5, f)
     tr.record(1000, 900, s, 0.9, 1.0)

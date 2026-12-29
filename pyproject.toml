@@ -11,7 +11,7 @@ license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
-    "numpy>=2.0", "scipy>=1.13", "matplotlib>=3.8", "pypardiso>=0.4.6", "gmsh>=4.12",
+    "numpy>=2.0", "scipy>=1.13", "scikit-image>=0.24", "matplotlib>=3.8", "pypardiso>=0.4.6", "gmsh>=4.12",
     "trimesh>=4.0", "vtk>=9.3", "openpyxl>=3.1", "sympy>=1.12", "pandas>=2.0",
 ]
 

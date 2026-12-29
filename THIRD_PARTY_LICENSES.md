@@ -11,6 +11,7 @@ The installer bundles the components below, each under its own licence. Versions
 | [Matplotlib](https://matplotlib.org) | figures | Matplotlib licence (PSF-style) |
 | [pandas](https://pandas.pydata.org), [openpyxl](https://openpyxl.readthedocs.io) | tables, Excel export | BSD-3-Clause, MIT |
 | [SymPy](https://www.sympy.org) | design-law expressions | BSD-3-Clause |
+| [scikit-image](https://scikit-image.org) | marching cubes for the built-in lattice shapes | BSD-3-Clause |
 | [trimesh](https://trimesh.org) | mesh loading and repair | MIT |
 | [VTK](https://vtk.org) | mesh simplification | BSD-3-Clause |
 | [PyPardiso](https://github.com/haasad/PyPardisoProject) | sparse direct solver interface | BSD-3-Clause |

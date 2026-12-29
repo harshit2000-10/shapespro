@@ -29,6 +29,9 @@ hidden += ["matplotlib.backends.backend_pdf", "matplotlib.backends.backend_ps", 
 import gmsh                                                       # gmsh.py is a single module; its DLL sits outside the package
 binaries += [(gmsh.libpath, ".")]                                 # gmsh.py looks for it beside itself
 
+import skimage.measure                                             # noqa: F401  (required: without it gyroid_tpms falls back to
+hidden += ["skimage.measure"]                                     # marching tetrahedra, whose cells often fail the pre-check)
+
 import glob, pypardiso                                            # Intel MKL runtime for PARDISO (found by shapespro/paths.py)
 _mkl = os.path.dirname(str(pypardiso.PyPardisoSolver().libmkl._name))
 _skip = ("blacs", "scalapack", "cdft", "msmpi", "intelmpi", "tbb", "_db", "stubs")
@@ -45,6 +48,7 @@ for pkg in ("pypardiso", "vtkmodules", "trimesh", "openpyxl", "docx", "pymupdf",
 
 # Optional extras are not bundled (the app detects their absence), nor are unrelated packages from this PC.
 EXCLUDES = ["pysr", "juliacall", "julia", "torch", "tensorflow", "sklearn", "numba", "nvmath", "cupy", "cuda",
+            "pyarrow",                                           # optional for pandas, never used here (84 MB)
             "tkinter", "IPython", "jupyter", "notebook", "pytest", "PyQt5", "PyQt6", "PySide2", "PySide6",
             "webview.platforms.qt", "webview.platforms.gtk", "webview.platforms.cocoa"] + list(LIB_ONLY)
 

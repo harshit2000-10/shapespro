@@ -1179,13 +1179,13 @@ function adaptiveRows() {
   const blocked = grid || !!s.convergence, on = !!s.adaptive && !blocked;
   const hint = grid ? "Needs the gmsh tetrahedra (Mesh type): it refines by re-meshing with gmsh."
     : s.convergence ? "Off during a mesh convergence study: it runs three fixed meshes."
-    : on ? `Starts from a mesh 2× coarser than the chosen density, solves at the solution frequencies, refines the ${s.adaptive_refine_pct} % of the elements with the largest field error, and repeats until the largest change of any S-parameter between two passes (ΔS) is below ${s.adaptive_delta_s}, or ${s.adaptive_max_passes} passes are done. The final sweep runs on the last mesh, and the results carry mesh error bars for S, ε and μ (the change over the last two passes). Elements are refined locally around the error, and elements longer than the wavelength rule are always refined.`
-    : "Off: the mesh is fixed at the chosen density and the results have no mesh error bars. On (the default): it starts coarse and is refined where the error is, until ΔS (the change of the S-parameters between passes) is below a target, and every S, ε and μ gets an error bar.";
+    : on ? `Starts from a mesh 2× coarser than the chosen density, solves at the solution frequencies, refines the ${s.adaptive_refine_pct} % of the elements with the largest field error, and repeats until the largest change of any S-parameter between two passes (ΔS) is below ${s.adaptive_delta_s} twice in a row, or ${s.adaptive_max_passes} passes are done. The final sweep runs on the last mesh, and the results carry mesh error bars for S, ε and μ (the change over the last two passes). Elements are refined locally around the error, and elements longer than the wavelength rule are always refined.`
+    : "Off: the mesh is fixed at the chosen density and the results have no mesh error bars. On (the default): it starts coarse and is refined where the error is, until ΔS (the change of the S-parameters between passes) is below a target twice in a row, and every S, ε and μ gets an error bar.";
   return `<div class="opt-row"><div class="col" style="gap:2px;min-width:0"><span style="font-size:12.5px;font-weight:600">Adaptive mesh refinement</span>
       <span class="hint">${hint}</span></div>
     ${seg("c2", [["0", "Off"], ["1", "On"]], on ? "1" : "0", blocked ? "data-oadapt-off" : "data-oadapt")}</div>
-    ${on ? `<div class="grid2">${fieldRow("aDs", "ΔS target", s.adaptive_delta_s, "", `title="Converged when max |S(pass N) − S(pass N−1)| is below this. HFSS: 0.005 to 0.01 for most problems."`)}
-      ${fieldRow("aPass", "Max passes", s.adaptive_max_passes, "", `title="At most this many solve-and-refine passes (2 to 20)"`)}
+    ${on ? `<div class="grid2">${fieldRow("aDs", "ΔS target", s.adaptive_delta_s, "", `title="Converged when max |S(pass N) − S(pass N−1)| is below this in two passes in a row, so at least 3 passes are solved. HFSS: 0.005 to 0.01 for most problems."`)}
+      ${fieldRow("aPass", "Max passes", s.adaptive_max_passes, "", `title="At most this many solve-and-refine passes (2 to 20; convergence needs at least 3)"`)}
       ${fieldRow("aPct", "Refined per pass", s.adaptive_refine_pct, "%", `title="Percentage of the elements with the largest error that are refined in each pass (HFSS: maximum refinement per pass)"`)}
       ${fieldRow("aFreq", "Solution freq.", (s.adaptive_freq_ghz || []).join(", "), "GHz", `placeholder="band start, centre, end" title="Frequencies solved in every pass, comma separated. Empty: band start, centre and end."`)}</div>` : ""}`;
 }

@@ -2,6 +2,7 @@
 # Install: pip install -r requirements.txt
 numpy==2.5.1
 scipy==1.17.1
+scikit-image==0.26.0
 matplotlib==3.10.9
 pypardiso==0.4.7
 gmsh==4.15.2

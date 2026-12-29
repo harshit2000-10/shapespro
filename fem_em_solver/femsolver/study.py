@@ -167,6 +167,7 @@ class StudySettings:
                                                     # (res["uncertainty"]); skipped with a warning where it cannot run
                                                     # (structured meshes, the convergence study)
     adaptive_delta_s: float = 0.01                  # converged when max |S(pass N) - S(pass N-1)| is below this
+                                                    # twice in a row (adaptive.CONFIRM)
     adaptive_max_passes: int = 8                    # at most this many solve-and-refine passes
     adaptive_refine_pct: float = 30.0               # % of the elements with the largest error refined per pass
     adaptive_freq_ghz: tuple = ()                   # solution frequencies of the passes; empty: band start, centre, end
