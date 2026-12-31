@@ -19,20 +19,20 @@ primitive. Set the material and waveguide, press **Run**, and get:
 
 ## Download
 
-**Windows 10/11 installer:** [ShapeSpro-Setup-1.19.1.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.1/ShapeSpro-Setup-1.19.1.exe) (260 MB) ·
-**Manual:** [ShapeSpro-1.19.1-Manual.pdf](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.1/ShapeSpro-1.19.1-Manual.pdf) (14 MB) ·
+**Windows 10/11 installer:** [ShapeSpro-Setup-1.19.2.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.2/ShapeSpro-Setup-1.19.2.exe) (260 MB) ·
+**Manual:** [ShapeSpro-1.19.2-Manual.pdf](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.2/ShapeSpro-1.19.2-Manual.pdf) (14 MB) ·
 [all releases](https://github.com/harshit2000-10/shapespro/releases)
 
 ## Citing ShapeSpro
 
 Please cite the archived software: H. Sharma, *ShapeSpro: Lattice EM Simulation Studio*, Zenodo,
-[doi:10.5281/zenodo.24726703](https://doi.org/10.5281/zenodo.24726703) (all versions; version 1.19.0 is
-[doi:10.5281/zenodo.24726704](https://doi.org/10.5281/zenodo.24726704)). `CITATION.cff` has the same entry, and GitHub's
+[doi:10.5281/zenodo.24726703](https://doi.org/10.5281/zenodo.24726703) (all versions; each release
+also has its own DOI on the Zenodo page). `CITATION.cff` has the same entry, and GitHub's
 *Cite this repository* button formats it as APA or BibTeX.
 
 ## Install (Windows)
 
-Download **[ShapeSpro-Setup-1.19.1.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.1/ShapeSpro-Setup-1.19.1.exe)** (or a newer
+Download **[ShapeSpro-Setup-1.19.2.exe](https://github.com/harshit2000-10/shapespro/releases/download/v1.19.2/ShapeSpro-Setup-1.19.2.exe)** (or a newer
 version from the [Releases page](https://github.com/harshit2000-10/shapespro/releases)) and run it. No Python is needed. It adds a Start-menu
 entry; your runs are saved in `Documents\ShapeSpro`. Windows may show a "protected your PC" notice for the unsigned
 installer (*More info* → *Run anyway*). Recommended: 16 GB RAM (large lattices need 3 to 5 GB free per run).
@@ -192,7 +192,7 @@ cell homogenization of the same gyroid gives 2.538 − 0.819j.
   extrapolated result and error bands.
 - **Adaptive mesh refinement:** solve, find where the field error is largest, refine there, repeat
   until the S-parameters stop changing between passes (the HFSS ΔS procedure; see
-  [Adaptive mesh refinement](#adaptive-mesh-refinement)). Also available for plane-wave runs.
+  [Adaptive mesh refinement](#adaptive-mesh-refinement)). Also available for the unit-cell model.
 
 **Results** of a waveguide run add these sections below the S-parameters:
 
@@ -233,9 +233,6 @@ run (7 s for a 50k-unknown lattice) and a `fields3d.bin` of about 1–10 MB.
 They are made with the field maps (built-in solver; runs saved before this version do not have them). Above 300,000
 surface triangles, cells are drawn simplified. With very many cells, only the quarter x < a/2, y < b/2 is drawn.
 
-Free-standing plane-wave runs at 0° also report the **free-space ε<sub>eff</sub>** (NRW with no
-cutoff), as a lens-horn measurement would.
-
 **Files:** the run folder also gets `smith.png`, `fields.json` and, for the 3-D views, `fields3d.json`
 with `fields3d.bin`. The workbook adds Z<sub>in</sub>,
 the validity indicators, the Kramers–Kronig prediction, convergence bands and the absorbed power
@@ -244,7 +241,7 @@ by part.
 ## Adaptive mesh refinement
 
 A fixed mesh gives a result with no statement of its accuracy. With **Adaptive mesh refinement** on
-(step 4, *Accuracy and speed*; waveguide and plane-wave runs), ShapeSpro follows the procedure of
+(step 4, *Accuracy and speed*; whole sample or one unit cell), ShapeSpro follows the procedure of
 HFSS's adaptive solution:
 
 1. Mesh coarsely (2× coarser than the chosen density) and solve at the **solution frequencies**
@@ -252,9 +249,9 @@ HFSS's adaptive solution:
 2. Estimate the error of the field in every tetrahedron, and refine the **30 %** with the largest
    error (*Refined per pass*).
 3. Mesh again and solve. **ΔS = max |S(pass N) − S(pass N−1)|** over the solution frequencies and
-   all S-parameters (for plane waves: over the angles, both polarizations, and the specular
-   reflection and transmission coefficients).
-4. Stop when ΔS is below the **target** (default 0.01; HFSS suggests 0.005 to 0.01), when
+   all S-parameters (for the unit-cell model: the reflection and transmission of the cell at the TE₁₀ angle).
+4. Stop when ΔS is below the **target** in two passes in a row, because one small change can be chance
+   (default 0.01; HFSS suggests 0.005 to 0.01), when
    **Max passes** (default 8) is reached, when the mesh cannot get finer (minimum element size is 1/16
    of the requested size), or when the next mesh would not fit the memory budget (75 % of the PC's RAM).
    The frequency sweep, the fields, the NRW extraction and the RCS then run on the last mesh.
@@ -272,7 +269,7 @@ of a marked element asks for 0.7 of its current edge length), and the guide is m
 single requests are not followed by the mesher, so whole neighbourhoods are refined. With the
 conforming material model the refinement composes with the finer elements along object surfaces.
 
-**Plane-wave runs: grid refinement.** The unit cell must stay exactly periodic, so refinement bisects
+**Unit-cell model: grid refinement.** The unit cell must stay exactly periodic, so refinement bisects
 the grid intervals along x, y and z (15 % per axis) that hold the largest error; material
 interfaces stay on grid planes.
 
@@ -289,8 +286,8 @@ result is on the last mesh.
 - A dielectric rod across WR-90 (ε 12 − 0.6j), error against a mesh of 89,000 unknowns: at 5,300 unknowns
   adaptive refinement has error 0.126 against 0.461 for a uniform mesh of 4,300; at 15,000 it has
   0.044 against 0.074 for a uniform mesh of 20,000. ΔS falls with the error (0.77, 0.35, 0.084).
-- A full study of a homogeneous slab converges in 2 passes (ΔS 0.005) with |ΔS| 0.0075 from the exact
-  layered solution. A metal-backed slab under a plane wave (TE and TM, 0° and 45°) converges in 2 passes
+- A full study of a homogeneous slab converges with |ΔS| 0.0075 from the exact
+  layered solution. A metal-backed slab as a unit cell (TE and TM, 0° and 45°) converges
   with |ΔR| 0.0022 from the exact oblique-incidence solution.
 
 **Limits.**
@@ -309,7 +306,7 @@ result is on the last mesh.
 
 ShapeSpro runs on any PC. Without an NVIDIA GPU, or without the GPU libraries, every study uses the CPU
 exactly as before, and nothing in the installer depends on CUDA. With a GPU, the **sparse direct solve**
-(the factorization that took 36 % of a 144,000-unknown waveguide run and 62 % of a plane-wave one, and more on larger problems) can run on it, through NVIDIA's cuDSS library.
+(the factorization that took 36 % of a 144,000-unknown waveguide run and 62 % of a unit-cell one, and more on larger problems) can run on it, through NVIDIA's cuDSS library.
 
 **Compute device** (step 4, *Accuracy and speed*; also `compute` in the settings):
 
@@ -329,7 +326,7 @@ fast. Workstation and gaming cards (Quadro P1000, GeForce, RTX) run it at 1/32 t
 Quadro P1000 against typically several times that for a multi-core CPU (not measured on your PC), so they are usually **not faster**, and 4 GB of memory also limits the
 size (cuDSS can stream factors from host memory, which is slower). That is why *Auto* measures instead of assuming. The
 parts of a run that are not the solve (meshing, assembly, the Kramers-Kronig fit, fields) stay on the CPU, so even a fast
-GPU gives less than the solve's share of the run (37 % at 144,000 unknowns, 62 % for a plane-wave cell).
+GPU gives less than the solve's share of the run (37 % at 144,000 unknowns, 62 % for a unit cell).
 
 **Setting it up** (an NVIDIA driver R528 or newer first; `nvidia-smi` must work; no CUDA toolkit and no Python needed):
 - **Installed app, from the app:** step 4 → *Compute device* → **Install GPU support**. The app downloads the 18
@@ -358,7 +355,7 @@ python ShapeSpro.py --gpu-test        # solve real waveguide matrices of 3 sizes
 
 **What is verified and what is not.** The choice between CPU and GPU, the accuracy check, the fall-backs
 (creation failure, failure in the middle of a sweep, an inaccurate answer, a slower GPU), the handling of symmetric
-(upper triangle) and unsymmetric matrices, the detection of a Quadro P1000, and a complete plane-wave study through the GPU path are tested with a stand-in
+(upper triangle) and unsymmetric matrices, the detection of a Quadro P1000, and a complete unit-cell study through the GPU path are tested with a stand-in
 engine (`fem_em_solver/tests/test_gpu.py`; the stand-in matches the CPU to 1e-13). The app's installer was run end to
 end with two of the real packages (download, SHA-256 check, unpacking, pywin32's start-up file, loading by the solver, the
 offline folder, a tampered file refused). **cuDSS itself has not been run**: the PC this was developed on has no NVIDIA
@@ -366,32 +363,7 @@ GPU. `nvmath-python` 1.0 does publish Windows wheels for Python 3.14. Not confir
 minimum-architecture statements applies to Pascal (the current documentation says Pascal and newer; the oldest release
 notes say SM 7.0). `--gpu-test` answers that on your machine.
 
-## Plane wave on an infinite array (Floquet ports)
-
-Step 3 has an **Excitation** choice:
-
-- **Waveguide · TE₁₀** (default). The sample in a rectangular guide gives S-parameters,
-  ε<sub>eff</sub> by NRW, and the coated-plate RCS. This is what a waveguide VNA measures.
-- **Plane wave · infinite array.** One unit cell is repeated infinitely in x and y, with
-  Bloch-periodic walls and Floquet ports, and is solved full-wave for each incidence angle, in
-  TE and TM. This is what a free-space or NRL-arch measurement of an absorber measures.
-  - Set the angles θ (for example `0, 30, 45, 60`), the azimuth φ, and what is behind the
-    array: a metal plate (absorber) or free space.
-  - The 3-D view shows a 3 × 3 patch of the array, the plate, and one arrow per angle.
-  - A warning appears when the period allows grating lobes in the band.
-  - Steps 4 and 6 show the problem size, time and memory, and Stop works as usual. RCS setup
-    (step 5) is not used.
-  - **Adaptive mesh refinement** (step 4) refines the periodic grid until ΔS of the specular
-    reflection coefficients is below the target; see [Adaptive mesh refinement](#adaptive-mesh-refinement).
-
-Plane-wave results show:
-- reflectance (dB) and absorption against frequency for every angle, as TE, TM or both;
-- reflectance against angle at a chosen frequency (slider);
-- the reflection phase (metal-backed) or the transmittance (free-standing);
-- a table per angle;
-- downloads: CSV and figure.
-
-### Waveguide measurement from one unit cell (infinite array)
+## Waveguide measurement from one unit cell (infinite array)
 
 In step 3, **Waveguide · TE₁₀ → Sample model → Infinite array · one unit cell** gives the waveguide result of the
 whole sample from one unit cell, as HFSS does with a unit cell and Floquet ports. The TE₁₀ mode of a guide of width a
@@ -435,16 +407,6 @@ behind the sample and you get S₁₁ only.
   - A half cell is shown whole through its mirror image.
   - Check against the whole cell: the absorbed power and band-mean loss, |E| and |H| agree within 1 %. Point by point
     (order 2, conforming) the median difference is below 1 %.
-- **Z_in plane, publication quality**. Every iso-RL curve is an exact circle, so the chart is vector.
-  - The chart shows:
-    - filled RL bands at −10 to −40 dB, with a colour bar;
-    - labelled −10 / −20 / −30 dB circles and the matched point Z_in = Z₀;
-    - Z_in(f) per polarization, with round-GHz ticks, start ○ and end ■ markers, a direction arrow and the best RL ★;
-    - real axes with ticks.
-  - It saves as PNG, SVG or CSV.
-  - *Journal figure* draws the same plot with matplotlib at a journal column size (IEEE, Elsevier, Nature, ACS,
-    thesis), with fonts embedded. Formats: PDF, SVG, EPS, or TIFF / PNG at 300–1200 dpi. Colours: Blues, Viridis or
-    greyscale. An optional panel label such as “(g)”.
 - **Out-of-core** (step 4, *Out-of-core (factors on disk)*). MKL PARDISO keeps the matrix factors in files on disk
   and only part of them in memory. This applies to every study.
   - *Auto* (default) uses the disk only for a factorization that would not fit the free memory, so the run goes on
@@ -454,10 +416,10 @@ behind the sample and you get S₁₁ only.
   - Example, 125k complex unknowns: 1.5 GB in memory, against 1.1 GB at 4× the time or 0.25 GB at 10×. The files go to
     a private temporary folder, which is removed after the run. A run that used it says so in its notes.
 
-The unit cell is solved with anisotropic sub-cell averaging on a periodic mesh with 6 / 8 / 12
-elements across the cell (Coarse / Medium / Fine) and the built-in elements of order 1–3. Use
-Fine for final numbers. Accuracy and validation are described in the solver README ("Floquet
-ports").
+The unit cell is solved on a periodic mesh cut along the real walls (the conforming material model, the default;
+sub-cell averaging is used when the cut is not possible, and the log says so), with elements of order 1–3 and
+adaptive refinement. The comparison with Ansys HFSS for seven lattices is in
+[`validation/hfss_compare`](validation/hfss_compare); the Floquet solver is described in the solver README ("Floquet ports").
 
 ## Shape analysis
 
@@ -737,8 +699,7 @@ static (quasi-static homogenization); a full-wave run adds the frequency depende
 Every waveguide run with an ε<sub>eff</sub> has an
 *Angle × frequency* section: the run's ε<sub>eff</sub> (and μ<sub>eff</sub>) as a homogeneous layer, metal-backed
 or free-standing. It shows TE/TM reflection or absorptance maps from 0 to 80° and the −10 dB
-bandwidth vs angle. Plane-wave runs show the full-wave reflection map at their angles and, for
-a free-standing array, the homogenized map from its free-space ε<sub>eff</sub>.
+bandwidth vs angle.
 
 ## How it works and how accurate it is
 
@@ -855,7 +816,7 @@ benchmark rules; `audit/verification_2026-10-27.json`). What changed as a result
   - **Unit cell (conforming model):** a tangential surface conductance in the cell solve. The cell's
     ε_eff then depends on frequency (ε″ ∝ 1/f) and passes the Kramers–Kronig check.
   - **Objects:** the sheet sits on the cut surface of the conforming mesh.
-  - **Not available:** sub-cell averaging and plane-wave runs refuse coatings.
+  - **Not available:** sub-cell averaging and the unit-cell model refuse coatings.
   - **Checks:**
     - a coated laminate cell is exact;
     - a 2 mm slab coated on both faces matches the transfer-matrix result within |ΔS| 0.008;
@@ -914,6 +875,7 @@ ShapeSpro/
                     style.css, fonts/ (Inter, JetBrains Mono), assets/ (logo, small logo, wordmark, .ico)
   examples/         n top gyroid_30k.stl (example project)
   design/           prototype_white.html: the Claude Design reference
+  validation/       checks against exact solutions; hfss_compare/ (scripts and results against Ansys HFSS)
   projects/         saved runs
   tests/            test_app.py API smoke test; test_precheck.py, test_gate.py (geometry check and gate); test_shapeanalysis.py, test_materials.py, test_shape_loading.py
   logs/server.log   messages when started without a console

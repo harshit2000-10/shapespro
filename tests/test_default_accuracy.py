@@ -5,7 +5,8 @@ adaptive mesh refinement are on by default, and every adaptive run states its me
   - a default waveguide run of a slab with an exact solution: the error bars of S11, S21, S12, S22, A and eps_eff
     bound the true error, no element is left longer than the wavelength rule, and the bars reach results.json,
     the health check and the written report;
-  - an adaptive pass that does not fit the free memory falls back to the pass before it instead of failing the run;
+  - an adaptive pass that does not fit the free memory falls back to the pass before it (after the first pass: to the chosen
+    density) instead of failing the run;
   - plane-wave runs: the conforming cut of the periodic unit cell stays periodic and has the shape's volume, and it
     converges faster with the mesh density than sub-cell averaging;
   - a conforming waveguide run of a lattice whose cell is not small against the wavelength says that it is
@@ -115,7 +116,8 @@ def test_default_run_states_its_mesh_error():
 
 def test_a_pass_that_does_not_fit_falls_back():
     """The second adaptive pass raises FactorTooLarge (as PARDISO does when the factorization exceeds the free
-    memory): the run finishes on the first mesh, says so, and has no error bars."""
+    memory): the run finishes on the chosen mesh density, which is finer than the starting mesh, says so, and has no
+    error bars."""
     from femsolver.linsolve import FactorTooLarge
     part = Part([(_box(4), Material("ptfe", 2.1))], placement="object", fit="fill")
     s = StudySettings(n_freq=3, check_metal_backed=False, field_maps=False, rcs_angle_points=21, gap_auto=False,
@@ -138,14 +140,17 @@ def test_a_pass_that_does_not_fit_falls_back():
         study.make_waveguide = real
     h = r["adaptive"]
     assert len(h["passes"]) == 1 and not h["converged"] and "did not fit the free memory" in h["reason"], h
-    assert r["uncertainty"] is None and r["tets"] == h["passes"][0]["tets"]
-    assert any("starting mesh" in m for m in log) and any("no mesh error bars" in m for m in log)
+    assert r["uncertainty"] is None and r["tets"] == h["fallback"]["tets"] > h["passes"][0]["tets"], h
+    assert any("uses the chosen density instead" in m for m in log) and any("no mesh error bars" in m for m in log)
     s11, s21 = layered_sparams(r["freqs"], A_WR90, [(4e-3, 2.1, 1)])
-    assert np.abs(r["S"][:, 1, 0] - s21).max() < 0.02                 # still a usable answer from the coarse mesh
+    assert np.abs(r["S"][:, 1, 0] - s21).max() < 1e-3                 # as good as a run without refinement
     d = json.loads(json.dumps(to_json(r, "x")))
     mesh = {c["key"]: c for c in health.check(d)["checks"]}["mesh"]
+    assert mesh["status"] == "warn" and "from the chosen mesh density, without refinement" in mesh["text"], mesh
+    del d["adaptive"]["fallback"]                                     # the chosen density did not fit either
+    mesh = {c["key"]: c for c in health.check(d)["checks"]}["mesh"]
     assert mesh["status"] == "warn" and "only the first, coarse mesh" in mesh["text"], mesh
-    print(f"PASS memory fallback: the run kept pass 1 ({h['tets']:,} elements) and warns: {h['reason'][:60]}...")
+    print(f"PASS memory fallback: the run used the chosen density ({r['tets']:,} elements) and warns: {h['reason'][:60]}...")
 
 
 def test_periodic_conforming_cut():

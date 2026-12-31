@@ -1,7 +1,7 @@
-; Inno Setup script. Compile with:  ISCC packaging\ShapeSpro.iss /DAppVersion=1.19.1
+; Inno Setup script. Compile with:  ISCC packaging\ShapeSpro.iss /DAppVersion=1.19.2
 ; Input: build\dist\ShapeSpro (PyInstaller one-folder output).  Output: build\installer\ShapeSpro-Setup-<version>.exe
 #ifndef AppVersion
-  #define AppVersion "1.19.1"
+  #define AppVersion "1.19.2"
 #endif
 
 [Setup]

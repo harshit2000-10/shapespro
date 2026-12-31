@@ -88,10 +88,12 @@ def test_server():
     sid = back["id"]
     mats = [{"name": "P", "eps": [8, -4], "mu": [1, 0]}]
     part = {"shape_id": sid, "placement": "periodic", "cells_thick": 30, "bodies": ["P"], "fill": "Air"}
-    est = call("/api/estimate", {"settings": dict(st["settings"], elements_per_cell=8), "materials": mats, "parts": [part]})
+    # every wall resolved (sub-cell averaging, no homogenized layer): far too large for any PC's memory
+    big = dict(st["settings"], elements_per_cell=8, averaging="anisotropic", adaptive=False)
+    est = call("/api/estimate", {"settings": big, "materials": mats, "parts": [part]})
     f = est["fit"]
     assert f is not None and f["changed"] and f["epc"] < 8 and est["memory_gb"] == f["memory_gb"], f
-    off = call("/api/estimate", {"settings": dict(st["settings"], elements_per_cell=8, mesh_fit=False, auto_system=False), "materials": mats, "parts": [part]})
+    off = call("/api/estimate", {"settings": dict(big, mesh_fit=False, auto_system=False), "materials": mats, "parts": [part]})
     assert off["fit"] is None and off["memory_gb"] == f["requested_gb"]
     print(f"PASS server: simplify + undo, estimate fit {f['requested_gb']:.0f} GB -> {f['memory_gb']:.1f} GB at {f['epc']:.2f} per cell")
     httpd.shutdown()

@@ -119,7 +119,9 @@ def check(d):
         out.append({"key": "mesh", "name": "Mesh convergence", "status": "pass" if conv else "warn", "value": ds, "limit": None,
                     "text": f"adaptive refinement {'converged' if conv else 'stopped before its target'}: "
                             + (f"ΔS = {float(ds):.4f} after {len(ad['passes'])} passes" if ds is not None else
-                               "only the first, coarse mesh was solved (" + str(ad.get("reason") or "no second pass") + ")")
+                               ("the results are from the chosen mesh density, without refinement ("
+                                if ad.get("fallback") else "only the first, coarse mesh was solved (")
+                               + str(ad.get("reason") or "no second pass") + ")")
                             + (f"; mesh error bars {', '.join(bars)}" if bars else "")})
     elif d.get("convergence"):
         skip("mesh", "Mesh convergence", "no adaptive refinement: this run is a convergence study (see its error bands)")

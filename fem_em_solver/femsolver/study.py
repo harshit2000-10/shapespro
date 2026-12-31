@@ -1168,8 +1168,8 @@ class _Stack:
             coated = [m.name for _, m in part.bodies if m.coated]
             if coated and (s.averaging != "conforming" or getattr(s, "excitation", "waveguide") == "floquet"):
                 raise ValueError(f"{tag}the conductive coating on {', '.join(coated)} needs the conforming material model "
-                                 "of a waveguide run (an impedance sheet on the real surface); sub-cell averaging and "
-                                 "plane-wave runs cannot represent a sheet")
+                                 "of a whole sample in the guide (an impedance sheet on the real surface); sub-cell "
+                                 "averaging and the unit-cell model cannot represent a sheet")
             fill = self._material(part.fill)
             eff = eff_fn = cell_mesh = None
             if s.averaging == "conforming" and not obj:
