@@ -1,0 +1,34 @@
+﻿case,sample,shapespro_model,settings,parameter,points,median_dS,max_dS,max_d_mag,max_d_dB,max_d_phase_deg,shapespro_vs_exact,hfss_vs_exact,shapespro_mesh_bar,d_eps_percent,eps_shapespro,eps_hfss
+C1_slab_pla,"PLA slab, 4 mm",solid slab,default,S11,8,0.0001989,0.0004209,3.017e-05,0.0004553,0.04495,6.448e-05,0.0003593,0.0002023,0.09747,2.700 - 0.0300j,2.699 - 0.0301j
+C1_slab_pla,"PLA slab, 4 mm",solid slab,default,S21,8,0.0003633,0.0008866,2.39e-05,0.00027,0.0609,0.0001213,0.0007655,0.0002869,,,
+C2_slab_carbon,"Carbon-PLA slab, 3 mm",solid slab,default,S11,8,0.000318,0.001051,0.0008986,0.01223,0.049,0.0001221,0.00114,0.0001294,0.3028,8.001 - 4.0002j,7.993 - 3.9914j
+C2_slab_carbon,"Carbon-PLA slab, 3 mm",solid slab,default,S21,8,0.000469,0.001319,0.0006878,0.01468,0.1585,3.947e-05,0.001291,0.000157,,,
+C3_slab_carbon_1p,"Carbon-PLA slab on metal, 3 mm",solid slab,default,S11,8,0.0001776,0.000445,0.0001402,0.004326,0.04758,5.679e-05,0.0003889,0.0001296,,,
+L1_P5_pla,"Schwarz P 5 mm cell, PLA",homogenized layer,default,S11,8,0.003108,0.004318,0.004235,0.117,0.154,,,0.0002156,0.4454,1.659 - 0.0108j,1.665 - 0.0109j
+L1_P5_pla,"Schwarz P 5 mm cell, PLA",homogenized layer,default,S21,8,0.002197,0.002942,0.001503,0.01384,0.1536,,,0.0004202,,,
+L1_P5_pla,"Schwarz P 5 mm cell, PLA","unit cell, full wave",default,S11,8,0.002834,0.004098,0.002189,0.05987,0.6253,,,0.00241,0.2364,1.667 - 0.0134j,1.665 - 0.0109j
+L1_P5_pla,"Schwarz P 5 mm cell, PLA","unit cell, full wave",default,S21,8,0.0005887,0.001044,0.0007216,0.006653,0.04589,,,0.001491,,,
+L2_P5_carbon,"Schwarz P 5 mm cell, carbon-PLA",homogenized layer,default,S11,8,0.007044,0.007516,0.007221,0.1516,0.5052,,,0.0001924,3.287,3.481 - 1.3442j,3.506 - 1.4269j
+L2_P5_carbon,"Schwarz P 5 mm cell, carbon-PLA",homogenized layer,default,S21,8,0.01245,0.02432,0.0222,0.3582,1.058,,,0.0001321,,,
+L2_P5_carbon,"Schwarz P 5 mm cell, carbon-PLA","unit cell, full wave",default,S11,8,0.002633,0.005705,0.003868,0.08014,0.5732,,,0.004838,0.8159,3.487 - 1.4226j,3.506 - 1.4269j
+L2_P5_carbon,"Schwarz P 5 mm cell, carbon-PLA","unit cell, full wave",default,S21,8,0.003581,0.005179,0.0008417,0.01386,0.5549,,,0.007405,,,
+L3_P5_carbon_1p,"Schwarz P 5 mm cell on metal, carbon-PLA",homogenized layer,default,S11,8,0.03406,0.04265,0.01585,5.789,42.88,,,0.0003044,,,
+L3_P5_carbon_1p,"Schwarz P 5 mm cell on metal, carbon-PLA","unit cell, full wave",default,S11,8,0.002957,0.004452,0.004443,1.933,0.9997,,,0.005956,,,
+L4_P2_carbon,"Schwarz P 2.54 mm cell, 2 cells, carbon-PLA",homogenized layer,default,S11,8,0.0006659,0.001137,0.001076,0.02283,0.0516,,,0.0002281,0.4247,3.524 - 1.3748j,3.516 - 1.3815j
+L4_P2_carbon,"Schwarz P 2.54 mm cell, 2 cells, carbon-PLA",homogenized layer,default,S21,8,0.001821,0.003061,0.003033,0.04849,0.1763,,,0.000228,,,
+L4_P2_carbon,"Schwarz P 2.54 mm cell, 2 cells, carbon-PLA","unit cell, full wave",default,S11,8,0.002006,0.00302,0.002674,0.05649,0.1957,,,0.003103,1.1,3.484 - 1.3619j,3.516 - 1.3815j
+L4_P2_carbon,"Schwarz P 2.54 mm cell, 2 cells, carbon-PLA","unit cell, full wave",default,S21,8,0.005574,0.007747,0.002908,0.0465,0.7574,,,0.006256,,,
+L5_P2_pla,"Schwarz P 2.54 mm cell, 2 cells, PLA",homogenized layer,default,S11,8,0.0006546,0.0009571,0.0008593,0.01927,0.06236,,,0.0002636,0.1205,1.666 - 0.0109j,1.664 - 0.0109j
+L5_P2_pla,"Schwarz P 2.54 mm cell, 2 cells, PLA",homogenized layer,default,S21,8,0.0008708,0.001063,0.0003704,0.003513,0.06235,,,0.0004982,,,
+L5_P2_pla,"Schwarz P 2.54 mm cell, 2 cells, PLA","unit cell, full wave",default,S11,8,0.001619,0.002441,0.0016,0.04414,0.3356,,,0.01043,0.1171,1.665 - 0.0124j,1.664 - 0.0109j
+L5_P2_pla,"Schwarz P 2.54 mm cell, 2 cells, PLA","unit cell, full wave",default,S21,8,0.0007751,0.001293,0.0004978,0.004585,0.07249,,,0.004046,,,
+L6_P4_carbon,"Schwarz P 3.8 mm cell, carbon-PLA",homogenized layer,default,S11,8,0.006066,0.007701,0.006156,0.09973,0.4946,,,0.0002633,1.71,3.429 - 1.3089j,3.454 - 1.3507j
+L6_P4_carbon,"Schwarz P 3.8 mm cell, carbon-PLA",homogenized layer,default,S21,8,0.005658,0.008472,0.008345,0.1256,0.1452,,,0.0002798,,,
+L6_P4_carbon,"Schwarz P 3.8 mm cell, carbon-PLA","unit cell, full wave",default,S11,8,0.006084,0.009523,0.002752,0.04422,0.9663,,,0.01165,0.7145,3.436 - 1.3664j,3.454 - 1.3507j
+L6_P4_carbon,"Schwarz P 3.8 mm cell, carbon-PLA","unit cell, full wave",default,S21,8,0.004062,0.00609,0.002084,0.03448,0.593,,,0.004272,,,
+C4_cell_slab,"Carbon-PLA slab, unit-cell model",solid slab,default,S11,4,0.0002017,0.0004259,0.0003867,0.005022,0.01528,1.166e-05,0.000421,4.658e-05,0.06002,7.999 - 3.9996j,7.997 - 3.9982j
+C4_cell_slab,"Carbon-PLA slab, unit-cell model",solid slab,default,S21,4,0.0001654,0.0002767,5.367e-05,0.001146,0.03927,0.0001004,0.0003532,3.716e-05,,,
+G1_gyroid_carbon,"Gyroid 2.54 mm cell, carbon-PLA",homogenized layer,default,S11,4,0.00245,0.004207,0.00213,0.03518,0.3954,,,0.0002018,0.9869,3.152 - 1.1607j,3.138 - 1.1412j
+G1_gyroid_carbon,"Gyroid 2.54 mm cell, carbon-PLA",homogenized layer,default,S21,4,0.003661,0.004483,0.004356,0.05866,0.2134,,,0.0003586,,,
+G1_gyroid_carbon,"Gyroid 2.54 mm cell, carbon-PLA","unit cell, full wave",default,S11,4,0.0006513,0.0008585,0.0008532,0.0147,0.05688,,,0.005954,0.1642,3.140 - 1.1377j,3.138 - 1.1412j
+G1_gyroid_carbon,"Gyroid 2.54 mm cell, carbon-PLA","unit cell, full wave",default,S21,4,0.0006576,0.0008394,0.0006508,0.00873,0.0469,,,0.003967,,,

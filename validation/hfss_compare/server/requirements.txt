@@ -1,0 +1,10 @@
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+pandas>=2.0
+openpyxl
+sympy>=1.12
+gmsh>=4.12
+trimesh>=4.0
+scikit-image>=0.22
+pypardiso>=0.4.6      # Intel MKL PARDISO; x86-64 only

@@ -27,3 +27,9 @@ docs/manual_src/*_backup.pdf
 validation/*.log
 .claude/
 .github/workflows/
+
+# HFSS comparison: generated geometry, HFSS projects and raw runs (results/ is kept)
+validation/hfss_compare/runs/
+validation/hfss_compare/hfss_script.log
+validation/hfss_compare/cell_before_after.py
+validation/hfss_compare/server/env_cluster.local.sh
